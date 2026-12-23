@@ -1,0 +1,33 @@
+# CONTEÚDO DA EMPRESA E BACKUPS: nunca podem ir para o GitHub
+conteudo-privado*.json
+backup-*.json
+backup-*.zip
+*.private.json
+
+# Rede de segurança: nenhum outro .json entra, nem se um backup for renomeado.
+# Só os de configuração do projeto, listados abaixo.
+*.json
+!package.json
+!package-lock.json
+!tsconfig*.json
+
+# Configuração local
+.env
+*.local
+
+# Dependências e arquivos gerados
+node_modules
+dist
+dist-ssr
+
+# Logs
+logs
+*.log
+
+# Editor e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?

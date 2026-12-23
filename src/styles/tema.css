@@ -1,0 +1,189 @@
+/* ==========================================================================
+   CORES E TEMPOS DO PAINEL. Para mudar o visual, mexa só neste arquivo.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* ---- Cor de cada aba (menu, topo, títulos dos cartões, botões) ----
+     Use cores claras: elas aparecem como texto sobre fundo escuro. */
+  --cor-aba-inicio: #6ea8ff; /* azul */
+  --cor-aba-links: #4fd8eb; /* ciano */
+  --cor-aba-cola: #b794ff; /* roxo */
+  --cor-aba-rejeicoes: #ffb84d; /* âmbar */
+  --cor-aba-chamada: #4cd08a; /* verde */
+  --cor-aba-whatsapp: #a5e887; /* verde-claro */
+  --cor-aba-plantao: #ff8f8f; /* vermelho */
+  --cor-aba-anotacoes: #f0c75e; /* dourado */
+  --cor-aba-backup: #a9b8d0; /* cinza-azulado */
+
+  /* ---- Tempos das animações ---- */
+  --tempo-animacao: 240ms; /* troca de aba, cartões, abrir e fechar */
+  --tempo-rapido: 120ms; /* clique e passar o mouse */
+  --tempo-brilho: 700ms; /* brilho que atravessa o botão */
+  --tempo-contador: 900ms; /* números do Início subindo até o total */
+  --tempo-icone: 500ms; /* balanço do ícone do menu */
+  --tempo-fundo: 45s; /* movimento lento do fundo */
+
+  /* ---- Fundo geral ---- */
+  --fundo-topo: #0a1030;
+  --fundo-base: #16265c;
+  --fundo-luz-1: rgb(76 60 170 / 28%); /* mancha roxa que se move */
+  --fundo-luz-2: rgb(30 90 170 / 24%); /* mancha azul que se move */
+  --fundo-geral:
+    radial-gradient(45% 40% at 78% 22%, var(--fundo-luz-1), transparent),
+    radial-gradient(50% 45% at 25% 80%, var(--fundo-luz-2), transparent),
+    linear-gradient(180deg, var(--fundo-topo), var(--fundo-base));
+
+  /* ---- Menu lateral ---- */
+  --menu-topo: #06080f;
+  --menu-base: #1b1038;
+  --fundo-menu: linear-gradient(180deg, var(--menu-topo) 45%, var(--menu-base));
+
+  /* ---- Cartões, por tipo ---- */
+  --cartao-azul: linear-gradient(145deg, #1a2a63, #0e1740); /* preencher */
+  --cartao-roxo: linear-gradient(145deg, #2f1f63, #171038); /* consultar */
+  --cartao-petroleo: linear-gradient(145deg, #0e4250, #0a2036); /* resultado */
+  --borda-azul: #5d86e8;
+  --borda-roxo: #9474e6;
+  --borda-petroleo: #3fa9b8;
+
+  /* ---- Dourado: título da página, aba ativa e botão principal ---- */
+  --dourado: #d4a63a;
+  --dourado-claro: #f0c75e;
+  --fundo-dourado: linear-gradient(135deg, var(--dourado-claro), var(--dourado));
+  --texto-sobre-dourado: #1c1403;
+  --brilho-dourado: rgb(240 199 94 / 35%);
+
+  /* ---- Avisos: âmbar (fiscal), verde (sucesso), vermelho (erro) ---- */
+  --ambar: #ffc766;
+  --verde: #6fe0a3;
+  --vermelho: #ff9c9c;
+  --fundo-ambar: linear-gradient(100deg, #4d3408, #2b1d0a);
+  --fundo-verde: linear-gradient(100deg, #0f4a30, #0a2a24);
+  --fundo-vermelho: linear-gradient(100deg, #541d2a, #2c1020);
+  --fundo-neutro: linear-gradient(100deg, #2a3454, #171e38);
+
+  /* ---- Textos e campos ---- */
+  --texto: #eef1fa;
+  --texto-apagado: #b3bdd8;
+  --fundo-campo: #090e26;
+  --borda: rgb(160 180 240 / 22%); /* linhas de separação */
+  --borda-campo: #7d8bb8;
+  --foco: #ffffff;
+
+  /* ---- Medidas ---- */
+  --raio: 8px;
+  --raio-cartao: 14px;
+  --altura-clique: 44px;
+  --largura-menu: 248px;
+  --altura-topo: 64px;
+}
+
+/* Quem pede "menos movimento" no sistema vê cores fixas, sem degradê.
+   As animações também se desligam: veja animacoes.css. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fundo-geral: #101b46;
+    --fundo-menu: #0b0a1c;
+    --cartao-azul: #15214f;
+    --cartao-roxo: #22174d;
+    --cartao-petroleo: #0c3042;
+    --fundo-dourado: #e2b74c;
+    --fundo-ambar: #3a2709;
+    --fundo-verde: #0d3a2a;
+    --fundo-vermelho: #3f1725;
+    --fundo-neutro: #1f2846;
+  }
+}
+
+/* Liga cada aba à cor dela. O resto do CSS usa só --cor-aba. */
+[data-aba='inicio'] {
+  --cor-aba: var(--cor-aba-inicio);
+}
+[data-aba='links'] {
+  --cor-aba: var(--cor-aba-links);
+}
+[data-aba='cola'] {
+  --cor-aba: var(--cor-aba-cola);
+}
+[data-aba='rejeicoes'] {
+  --cor-aba: var(--cor-aba-rejeicoes);
+}
+[data-aba='chamada'] {
+  --cor-aba: var(--cor-aba-chamada);
+}
+[data-aba='whatsapp'] {
+  --cor-aba: var(--cor-aba-whatsapp);
+}
+[data-aba='plantao'] {
+  --cor-aba: var(--cor-aba-plantao);
+}
+[data-aba='anotacoes'] {
+  --cor-aba: var(--cor-aba-anotacoes);
+}
+[data-aba='backup'] {
+  --cor-aba: var(--cor-aba-backup);
+}
+
+/* ==========================================================================
+   Base da página
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--fundo-topo);
+}
+
+body {
+  margin: 0;
+  color: var(--texto);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* O fundo é uma camada maior que a tela, para poder se mover sem mostrar
+   a beirada (o movimento está em animacoes.css). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -12%;
+  z-index: -1;
+  background: var(--fundo-geral);
+}
+
+h1,
+p,
+ul {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: var(--cor-aba);
+}
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.icone {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

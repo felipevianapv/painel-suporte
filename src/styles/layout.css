@@ -1,0 +1,272 @@
+/* Estrutura da página: menu à esquerda, topo e conteúdo. */
+.app {
+  display: grid;
+  grid-template-columns: var(--largura-menu) minmax(0, 1fr);
+  grid-template-rows: var(--altura-topo) 1fr;
+  grid-template-areas:
+    'menu topo'
+    'menu conteudo';
+  min-height: 100dvh;
+}
+
+/* "Pular para o conteúdo": só aparece quando recebe o foco do teclado. */
+/* Os dois nomes juntos vencem o "position" que todo botão tem. */
+.botao.pular {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+}
+
+.botao.pular:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* Topo */
+.topo {
+  grid-area: topo;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 32px;
+  /* Tinge o canto esquerdo com a cor da aba. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cor-aba) 24%, var(--fundo-topo)),
+    var(--fundo-topo) 65%
+  );
+  border-bottom: 1px solid var(--borda);
+}
+
+/* Linha colorida na base do topo */
+.topo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cor-aba), transparent 75%);
+}
+
+.topo__botao-menu {
+  display: none;
+}
+
+.topo__saudacao {
+  font-weight: 600;
+}
+
+.topo__relogio {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.topo__data,
+.topo__data-curta,
+.topo__fuso {
+  color: var(--texto-apagado);
+  font-size: 0.875rem;
+}
+
+.topo__data-curta {
+  display: none;
+}
+
+.topo__hora {
+  color: var(--cor-aba);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Menu lateral */
+.menu {
+  grid-area: menu;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 0 12px 16px;
+  background: var(--fundo-menu);
+  border-right: 1px solid var(--borda);
+}
+
+.menu__titulo {
+  display: flex;
+  align-items: center;
+  height: var(--altura-topo);
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+.menu__lista {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.menu__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--altura-clique);
+  padding: 0 12px;
+  border-left: 3px solid transparent;
+  border-radius: var(--raio);
+  color: var(--texto-apagado);
+  text-decoration: none;
+}
+
+/* Cada ícone tem a cor da própria aba, mesmo quando ela não está aberta. */
+.menu__link .icone {
+  color: var(--cor-aba);
+}
+
+.menu__link:hover {
+  background: color-mix(in srgb, var(--cor-aba) 14%, transparent);
+  color: var(--texto);
+}
+
+.menu__link[aria-current='page'] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cor-aba) 34%, var(--menu-topo)),
+    color-mix(in srgb, var(--cor-aba) 8%, var(--menu-topo))
+  );
+  border-left-color: var(--dourado-claro);
+  box-shadow: 0 0 18px -6px var(--brilho-dourado);
+  color: var(--dourado-claro);
+  font-weight: 600;
+}
+
+/* Conteúdo */
+.conteudo {
+  grid-area: conteudo;
+  width: 100%;
+  max-width: 1100px;
+  padding: 32px;
+}
+
+.conteudo h1 {
+  margin-bottom: 24px;
+  color: var(--dourado-claro);
+  font-size: 1.75rem;
+  line-height: 1.25;
+  text-shadow: 0 0 24px var(--brilho-dourado);
+}
+
+.conteudo h1::after {
+  content: '';
+  display: block;
+  width: 72px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--cor-aba), transparent);
+}
+
+/* O título só recebe foco por código, não precisa de contorno. */
+.conteudo h1:focus {
+  outline: none;
+}
+
+.vazio {
+  gap: 4px;
+  padding: 32px;
+}
+
+.vazio__dica {
+  color: var(--texto-apagado);
+}
+
+/* Celular e janelas estreitas: o menu vira uma gaveta. */
+@media (max-width: 800px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'topo'
+      'conteudo';
+  }
+
+  .topo {
+    z-index: 3;
+    padding: 0 12px;
+  }
+
+  .topo__botao-menu {
+    display: grid;
+    place-items: center;
+    width: var(--altura-clique);
+    height: var(--altura-clique);
+    padding: 0;
+    background: var(--fundo-campo);
+    border: 1px solid var(--borda-campo);
+    border-radius: var(--raio);
+  }
+
+  .topo__data {
+    display: none;
+  }
+
+  .topo__data-curta {
+    display: inline;
+  }
+
+  .menu {
+    position: fixed;
+    top: var(--altura-topo);
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: min(var(--largura-menu), 85vw);
+    height: auto;
+    padding-top: 12px;
+    /* "hidden" também tira os links da navegação por Tab. */
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+
+  .menu--aberto {
+    visibility: visible;
+    transform: none;
+  }
+
+  .menu__titulo {
+    display: none;
+  }
+
+  .menu-fundo {
+    position: fixed;
+    inset: var(--altura-topo) 0 0;
+    z-index: 1;
+    background: rgb(0 0 0 / 60%);
+  }
+
+  .conteudo {
+    padding: 20px 12px;
+  }
+
+  .vazio {
+    padding: 20px;
+  }
+}
+
+@media (min-width: 801px) {
+  .menu-fundo {
+    display: none;
+  }
+}
+
+/* Telas muito estreitas, ou zoom de 400%: sobra só o essencial no topo. */
+@media (max-width: 360px) {
+  .topo__fuso,
+  .topo__data-curta {
+    display: none;
+  }
+}

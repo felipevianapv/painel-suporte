@@ -1,0 +1,60 @@
+# Publica o painel no GitHub Pages.
+#
+# Só roda quando alguém clica: aba Actions > "Publicar no GitHub Pages" >
+# Run workflow. É de propósito: assim um "git push" nunca publica sem querer.
+name: Publicar no GitHub Pages
+
+on:
+  workflow_dispatch:
+
+# Por padrão, só pode ler o código.
+permissions:
+  contents: read
+
+# Uma publicação por vez.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Parar se houver conteúdo privado no repositório
+        run: |
+          if git ls-files | grep -iE '(conteudo|backup|private)[^/]*\.(json|zip)$'; then
+            echo "::error::Os arquivos acima não podem estar no repositório. Nada foi publicado."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          # Endereço do site: usuario.github.io/<nome-do-repositorio>/
+          VITE_BASE: /${{ github.event.repository.name }}/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write # prova ao GitHub Pages que o pedido veio deste workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,151 @@
+/* ==========================================================================
+   ANIMAÇÕES. Os tempos ficam em tema.css.
+
+   Tudo está dentro de "no-preference": se a pessoa pediu menos movimento no
+   sistema, nada daqui vale. Quase tudo mexe só em transform e opacity, que o
+   navegador anima sem recalcular a página.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Fundo que se move devagar */
+  body::before {
+    animation: fundo-vivo var(--tempo-fundo) ease-in-out infinite alternate;
+  }
+
+  /* Troca de aba */
+  .conteudo {
+    animation: entrar var(--tempo-animacao) ease-out backwards;
+  }
+
+  /* "Copiado!" */
+  .botao__aviso {
+    display: inline-block;
+    animation: surgir var(--tempo-animacao) ease-out;
+  }
+
+  /* Números do Início */
+  .contador {
+    animation: contar var(--tempo-contador) ease-out;
+  }
+
+  /* Setinha dos cartões recolhíveis */
+  .item__resumo::after {
+    transition: transform var(--tempo-animacao) ease-out;
+  }
+
+  /* Menu do celular */
+  .menu {
+    transition:
+      transform var(--tempo-animacao) ease-out,
+      visibility var(--tempo-animacao);
+  }
+
+  /* Botões: afundam ao clicar */
+  .botao,
+  .escolha,
+  .topo__botao-menu {
+    transition: transform var(--tempo-rapido) ease-out;
+  }
+
+  .botao:active:not(:disabled),
+  .escolha:active,
+  .topo__botao-menu:active {
+    transform: translateY(1px) scale(0.97);
+  }
+
+  /* Botões: brilho passando. Fica fora do botão até o mouse chegar. */
+  .botao:not(:disabled)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 30%), transparent 70%);
+    transform: translateX(-101%);
+    pointer-events: none;
+  }
+
+  /* Cartões recolhíveis: altura animada. Navegador que ainda não conhece
+     estas regras só abre e fecha direto. */
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height var(--tempo-animacao) ease-out,
+      opacity var(--tempo-animacao) ease-out,
+      content-visibility var(--tempo-animacao) allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+
+  /* Só com mouse de verdade: no celular o "passar por cima" ficaria preso. */
+  @media (hover: hover) {
+    .cartao {
+      transition: transform var(--tempo-animacao) ease-out;
+    }
+
+    .cartao::after {
+      transition: opacity var(--tempo-animacao) ease-out;
+    }
+
+    .cartao:hover {
+      transform: translateY(-3px);
+    }
+
+    .botao:hover:not(:disabled)::before {
+      transform: translateX(101%);
+      transition: transform var(--tempo-brilho) ease-out;
+    }
+
+    .menu__link:hover .icone {
+      animation: balancar var(--tempo-icone) ease-in-out;
+    }
+  }
+}
+
+@keyframes fundo-vivo {
+  from {
+    transform: translate3d(-4%, -5%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 5%, 0) scale(1.08);
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes contar {
+  from {
+    --contador: 0;
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06);
+  }
+}
+
+@keyframes balancar {
+  25% {
+    transform: rotate(-12deg) scale(1.12);
+  }
+  60% {
+    transform: rotate(9deg) scale(1.12);
+  }
+}

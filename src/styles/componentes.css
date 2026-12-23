@@ -1,0 +1,440 @@
+/* Peças usadas dentro das abas: cartões, botões, campos, avisos. */
+h2,
+h3 {
+  margin: 0;
+  color: color-mix(in srgb, var(--cor-aba) 75%, white);
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+.pilha,
+.cartao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pilha {
+  gap: 20px;
+}
+
+/* O tipo do cartão troca só estas duas variáveis. */
+.cartao {
+  --fundo-cartao: var(--cartao-azul);
+  --brilho-cartao: var(--borda-azul);
+
+  position: relative;
+  isolation: isolate;
+  padding: 24px;
+  background: var(--fundo-cartao) border-box;
+  border: 1px solid color-mix(in srgb, var(--brilho-cartao) 55%, transparent);
+  border-radius: var(--raio-cartao);
+}
+
+.cartao--roxo {
+  --fundo-cartao: var(--cartao-roxo);
+  --brilho-cartao: var(--borda-roxo);
+}
+
+.cartao--petroleo {
+  --fundo-cartao: var(--cartao-petroleo);
+  --brilho-cartao: var(--borda-petroleo);
+}
+
+/* Brilho em volta do cartão. Anima a opacidade, que é mais leve que animar a
+   sombra. Os 4px a mais embaixo evitam que o cartão trema quando ele sobe e
+   o mouse está bem na beirada. */
+.cartao::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -4px;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px var(--brilho-cartao),
+    0 12px 36px -8px var(--brilho-cartao);
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .cartao:hover::after {
+    opacity: 0.55;
+  }
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.apagado {
+  color: var(--texto-apagado);
+}
+
+/* Some da tela, mas o leitor de tela continua lendo. */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Botões */
+.botao {
+  min-height: var(--altura-clique);
+  position: relative;
+  overflow: hidden;
+  padding: 8px 16px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--cor-aba) 26%, var(--fundo-campo)),
+    var(--fundo-campo)
+  );
+  border: 1px solid color-mix(in srgb, var(--cor-aba) 70%, var(--fundo-campo));
+  border-radius: var(--raio);
+}
+
+.botao:hover:not(:disabled) {
+  border-color: var(--cor-aba);
+}
+
+/* Botão principal e botão escolhido: dourados */
+.botao--principal:not(:disabled),
+.botao[aria-pressed='true'] {
+  background: var(--fundo-dourado);
+  border-color: var(--dourado-claro);
+  box-shadow: 0 0 18px -4px var(--brilho-dourado);
+  color: var(--texto-sobre-dourado);
+  font-weight: 600;
+}
+
+.botao.botao--sucesso {
+  background: var(--fundo-verde);
+  border-color: var(--verde);
+  box-shadow: none;
+  color: var(--verde);
+}
+
+.botao.botao--erro,
+.botao--perigo:not(:disabled) {
+  background: var(--fundo-vermelho);
+  border-color: var(--vermelho);
+  box-shadow: none;
+  color: var(--vermelho);
+}
+
+.botao:disabled {
+  background: none;
+  border-color: var(--borda-campo);
+  color: var(--texto-apagado);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* Campos */
+.campo {
+  display: grid;
+  gap: 6px;
+}
+
+.campo label,
+.opcoes legend {
+  font-weight: 600;
+}
+
+input:not([type='radio'], [type='checkbox']),
+textarea {
+  width: 100%;
+  min-height: var(--altura-clique);
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo-campo);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+}
+
+textarea {
+  resize: vertical;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--vermelho) !important;
+}
+
+.campo__erro {
+  color: var(--vermelho);
+}
+
+.opcoes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcoes legend {
+  padding: 0;
+}
+
+.opcoes__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--altura-clique);
+  cursor: pointer;
+}
+
+.opcao:has(:disabled) {
+  color: var(--texto-apagado);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.opcao input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--cor-aba);
+}
+
+/* Avisos */
+.aviso {
+  padding: 10px 14px;
+  color: var(--ambar);
+  background: var(--fundo-ambar) border-box;
+  border: 1px solid color-mix(in srgb, var(--ambar) 60%, transparent);
+  border-radius: var(--raio);
+}
+
+.aviso--sucesso {
+  color: var(--verde);
+  background: var(--fundo-verde) border-box;
+  border-color: color-mix(in srgb, var(--verde) 60%, transparent);
+}
+
+.aviso--erro {
+  color: var(--vermelho);
+  background: var(--fundo-vermelho) border-box;
+  border-color: color-mix(in srgb, var(--vermelho) 60%, transparent);
+}
+
+.aviso--topo {
+  margin-bottom: 20px;
+}
+
+/* Área de avisos vazia não ocupa espaço no cartão. Não usa display: none
+   para o leitor de tela perceber quando o aviso aparecer. */
+[role='status']:empty {
+  position: absolute;
+}
+
+/* Texto pronto para copiar */
+.saida {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--fundo-campo);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+/* Falta preencher alguma coisa para o texto ficar pronto. */
+.saida--erro {
+  background: var(--fundo-vermelho) border-box;
+  border-color: color-mix(in srgb, var(--vermelho) 60%, transparent);
+}
+
+.saida__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.saida__texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lista {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+}
+
+/* Tabela */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th,
+.tabela td {
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: normal;
+  border-bottom: 1px solid var(--borda);
+}
+
+.tabela thead th {
+  color: var(--texto-apagado);
+}
+
+.tabela tbody th::first-letter {
+  text-transform: uppercase;
+}
+
+.tabela__hoje > * {
+  background: color-mix(in srgb, var(--cor-aba) 18%, var(--fundo-campo));
+  font-weight: 600;
+}
+
+/* Situação do atendimento */
+.status {
+  --cor-status: var(--texto);
+  --fundo-cartao: var(--fundo-neutro);
+  --brilho-cartao: var(--borda-campo);
+  gap: 6px;
+}
+
+.status--expediente {
+  --cor-status: var(--verde);
+  --fundo-cartao: var(--fundo-verde);
+  --brilho-cartao: var(--verde);
+}
+
+.status--plantao {
+  --cor-status: var(--ambar);
+  --fundo-cartao: var(--fundo-ambar);
+  --brilho-cartao: var(--ambar);
+}
+
+.status__nome {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cor-status);
+}
+
+@media (max-width: 800px) {
+  .cartao {
+    padding: 16px;
+  }
+
+  .tabela th,
+  .tabela td {
+    padding: 10px 6px;
+  }
+}
+
+/* Gerador de chamada: listas de escolha, árvore e conferência */
+.botao--curto {
+  justify-self: start;
+}
+
+.escolhas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.escolha {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: var(--altura-clique);
+  padding: 10px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: var(--fundo-campo);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+}
+
+.escolha .apagado {
+  font-size: 0.875rem;
+}
+
+.arvore summary {
+  min-height: var(--altura-clique);
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arvore__ramo {
+  padding: 0;
+  list-style: none;
+}
+
+.arvore__ramo .arvore__ramo {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--borda);
+}
+
+.arvore__no {
+  min-height: 36px;
+  padding: 4px 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--raio);
+}
+
+.escolha:hover,
+.arvore__no:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-aba) 18%, var(--fundo-campo));
+}
+
+.escolha:hover {
+  border-color: var(--cor-aba);
+}
+
+.arvore__no:disabled {
+  color: var(--texto-apagado);
+  cursor: not-allowed;
+}
+
+.conferencia {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.conferencia li {
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 360px);
+  align-items: center;
+  gap: 12px;
+}
+
+/* Alto contraste do Windows troca as cores: marca o escolhido com contorno. */
+@media (forced-colors: active) {
+  .botao[aria-pressed='true'] {
+    outline: 2px solid;
+    outline-offset: -4px;
+  }
+}
