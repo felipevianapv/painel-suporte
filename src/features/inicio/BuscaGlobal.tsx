@@ -31,13 +31,13 @@ export function BuscaGlobal({ termo, aoMudar }: Props) {
   )
 }
 
-function Grupo({ grupo: { nome, aba, achados } }: { grupo: GrupoDeAchados }) {
+function Grupo({ grupo: { nome, achados } }: { grupo: GrupoDeAchados }) {
   const [todos, setTodos] = useState(false)
   const visiveis = todos ? achados : achados.slice(0, PRIMEIROS)
   const escondidos = achados.length - visiveis.length
 
   return (
-    <div className="achados" data-aba={aba}>
+    <div className="achados">
       <h2>
         {nome} <span className="chip__quantos">{achados.length}</span>
       </h2>

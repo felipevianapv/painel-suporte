@@ -4,17 +4,15 @@
 :root {
   color-scheme: dark;
 
-  /* ---- Cor de cada aba (menu, topo, títulos dos cartões, botões) ----
-     Use cores claras: elas aparecem como texto sobre fundo escuro. */
-  --cor-aba-inicio: #6ea8ff; /* azul */
-  --cor-aba-links: #4fd8eb; /* ciano */
-  --cor-aba-cola: #b794ff; /* roxo */
-  --cor-aba-rejeicoes: #ffb84d; /* âmbar */
-  --cor-aba-chamada: #4cd08a; /* verde */
-  --cor-aba-whatsapp: #a5e887; /* verde-claro */
-  --cor-aba-plantao: #ff8f8f; /* vermelho */
-  --cor-aba-anotacoes: #f0c75e; /* dourado */
-  --cor-aba-backup: #a9b8d0; /* cinza-azulado */
+  /* ---- Azul-claro: links, ícones e o que está escolhido no menu ---- */
+  --azul-claro: #7db4ff;
+
+  /* ---- Dourado: só para ações (botões) e para o filtro ligado ---- */
+  --dourado: #d4a63a;
+  --dourado-claro: #f0c75e;
+  --fundo-dourado: linear-gradient(135deg, var(--dourado-claro), var(--dourado));
+  --texto-sobre-dourado: #1c1403;
+  --brilho-dourado: rgb(240 199 94 / 35%);
 
   /* ---- Tempos das animações ---- */
   --tempo-animacao: 240ms; /* troca de aba, cartões, abrir e fechar */
@@ -27,8 +25,8 @@
   /* ---- Fundo geral ---- */
   --fundo-topo: #0a1030;
   --fundo-base: #16265c;
-  --fundo-luz-1: rgb(76 60 170 / 28%); /* mancha roxa que se move */
-  --fundo-luz-2: rgb(30 90 170 / 24%); /* mancha azul que se move */
+  --fundo-luz-1: rgb(50 90 190 / 24%); /* manchas de luz que se movem */
+  --fundo-luz-2: rgb(30 90 170 / 24%);
   --fundo-geral:
     radial-gradient(45% 40% at 78% 22%, var(--fundo-luz-1), transparent),
     radial-gradient(50% 45% at 25% 80%, var(--fundo-luz-2), transparent),
@@ -36,25 +34,14 @@
 
   /* ---- Menu lateral ---- */
   --menu-topo: #06080f;
-  --menu-base: #1b1038;
+  --menu-base: #0e1740;
   --fundo-menu: linear-gradient(180deg, var(--menu-topo) 45%, var(--menu-base));
 
-  /* ---- Cartões, por tipo ---- */
-  --cartao-azul: linear-gradient(145deg, #1a2a63, #0e1740); /* preencher */
-  --cartao-roxo: linear-gradient(145deg, #2f1f63, #171038); /* consultar */
-  --cartao-petroleo: linear-gradient(145deg, #0e4250, #0a2036); /* resultado */
-  --borda-azul: #5d86e8;
-  --borda-roxo: #9474e6;
-  --borda-petroleo: #3fa9b8;
+  /* ---- Cartões: um tom só ---- */
+  --cartao: linear-gradient(145deg, #1a2a63, #0e1740);
+  --borda-cartao: #5d86e8;
 
-  /* ---- Dourado: título da página, aba ativa e botão principal ---- */
-  --dourado: #d4a63a;
-  --dourado-claro: #f0c75e;
-  --fundo-dourado: linear-gradient(135deg, var(--dourado-claro), var(--dourado));
-  --texto-sobre-dourado: #1c1403;
-  --brilho-dourado: rgb(240 199 94 / 35%);
-
-  /* ---- Avisos: âmbar (fiscal), verde (sucesso), vermelho (erro) ---- */
+  /* ---- Só para avisos: âmbar (atenção), verde (certo), vermelho (erro) ---- */
   --ambar: #ffc766;
   --verde: #6fe0a3;
   --vermelho: #ff9c9c;
@@ -84,45 +71,14 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --fundo-geral: #101b46;
-    --fundo-menu: #0b0a1c;
-    --cartao-azul: #15214f;
-    --cartao-roxo: #22174d;
-    --cartao-petroleo: #0c3042;
+    --fundo-menu: #080c1c;
+    --cartao: #15214f;
     --fundo-dourado: #e2b74c;
     --fundo-ambar: #3a2709;
     --fundo-verde: #0d3a2a;
     --fundo-vermelho: #3f1725;
     --fundo-neutro: #1f2846;
   }
-}
-
-/* Liga cada aba à cor dela. O resto do CSS usa só --cor-aba. */
-[data-aba='inicio'] {
-  --cor-aba: var(--cor-aba-inicio);
-}
-[data-aba='links'] {
-  --cor-aba: var(--cor-aba-links);
-}
-[data-aba='cola'] {
-  --cor-aba: var(--cor-aba-cola);
-}
-[data-aba='rejeicoes'] {
-  --cor-aba: var(--cor-aba-rejeicoes);
-}
-[data-aba='chamada'] {
-  --cor-aba: var(--cor-aba-chamada);
-}
-[data-aba='whatsapp'] {
-  --cor-aba: var(--cor-aba-whatsapp);
-}
-[data-aba='plantao'] {
-  --cor-aba: var(--cor-aba-plantao);
-}
-[data-aba='anotacoes'] {
-  --cor-aba: var(--cor-aba-anotacoes);
-}
-[data-aba='backup'] {
-  --cor-aba: var(--cor-aba-backup);
 }
 
 /* ==========================================================================
@@ -169,7 +125,7 @@ button {
 }
 
 a {
-  color: var(--cor-aba);
+  color: var(--azul-claro);
 }
 
 :focus-visible {

@@ -97,7 +97,7 @@ export type Referencia = {
   pdv_codigos: { codigo: string; funcao: string }[]
   pdv_observacoes: string[]
   glossario: { termo: string; definicao: string }[]
-  casos: { titulo: string; licao: string; fiscal: boolean }[]
+  casos: { id?: string; titulo: string; licao: string; fiscal: boolean }[]
 }
 export type ChaveReferencia = keyof Referencia
 
@@ -107,6 +107,8 @@ export type UltimaImportacao = { arquivo: string; geradoEm: string }
 export type MetaLocal = {
   ultimoBackup: true
   ultimaImportacao: UltimaImportacao
+  /** Backup feito sozinho antes da última importação, para poder voltar atrás. */
+  copiaAntes: Blob
 }
 
 type ValoresMeta = Referencia & MetaLocal
@@ -140,6 +142,28 @@ export const NOMES_LISTAS: readonly NomeLista[] = [
 
 /** O que entra em uma importação ou backup. */
 export type Dados = Listas & { fotos: Foto[]; referencia: RegistroReferencia[] }
+
+/** Cada parte de um arquivo, na ordem em que a tela de importação mostra. */
+export const SECOES = [
+  'cola',
+  'telas',
+  'funcoes',
+  'pdv_codigos',
+  'glossario',
+  'casos',
+  'rejeicoes',
+  'mensagensSistema',
+  'whatsapp',
+  'chamada',
+  'plantao',
+  'telas_nao_mexer',
+  'pdv_observacoes',
+  'links',
+  'anotacoes',
+  'chamadasModelos',
+  'fotos',
+] as const satisfies readonly (NomeLista | ChaveReferencia | 'fotos')[]
+export type Secao = (typeof SECOES)[number]
 
 export function dadosVazios(): Dados {
   return {

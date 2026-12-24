@@ -1,18 +1,29 @@
 import { useRef, useState } from 'react'
-import { explicarErro, guardarMeta, importar } from '../../db/db.ts'
+import { explicarErro, guardarMeta, importar, lerTudo } from '../../db/db.ts'
 import { recarregar, useEstadoBanco } from '../../db/estado.ts'
-import { type NomeLista, NOMES_LISTAS } from '../../db/tipos.ts'
 import { dataHora, plural } from '../../lib/formato.ts'
 import { devolverFoco } from '../../lib/foco.ts'
 import { type ArquivoLido, ErroArquivo, lerArquivo } from '../../lib/lerArquivo.ts'
-import type { ResumoMescla } from '../../lib/mesclarConteudo.ts'
-import { BotaoExportar } from './Exportar.tsx'
+import type { ResumoMescla } from '../../lib/parear.ts'
+import { baixarCopia, montarCopia } from './copiaAutomatica.ts'
 import { pedirProtecao } from './protecao.ts'
-import { descreverContagens, descreverReferencia } from './textos.ts'
+import { type LinhaPrevia, preverImportacao } from './preverImportacao.ts'
+import { Previa } from './Previa.tsx'
+
+type Modo = 'mesclar' | 'substituir'
+
+type Conferencia = {
+  arquivo: string
+  lido: ArquivoLido
+  /** O que cada opção faria com o que existe agora. */
+  previas: Record<Modo, LinhaPrevia[]>
+  /** Veio da cópia automática: só faz sentido substituir. */
+  voltando: boolean
+}
 
 type Fase =
   | { nome: 'inicio' }
-  | { nome: 'conferindo' | 'confirmando' | 'gravando'; arquivo: string; lido: ArquivoLido }
+  | ({ nome: 'conferindo' | 'confirmando' | 'gravando' } & Conferencia)
   | { nome: 'pronto'; texto: string }
   | { nome: 'erro'; texto: string }
 
@@ -21,11 +32,17 @@ export function Importar() {
   const [fase, setFase] = useState<Fase>({ nome: 'inicio' })
   const campoRef = useRef<HTMLInputElement>(null)
 
-  async function escolher(arquivo: File | undefined) {
-    if (!arquivo) return
+  /** Lê o arquivo e mostra o que vai mudar. Aqui ainda não grava nada. */
+  async function conferir(arquivo: string, conteudo: Blob, voltando: boolean) {
     try {
-      const lido = lerArquivo(await arquivo.text(), new Date().toISOString())
-      setFase({ nome: 'conferindo', arquivo: arquivo.name, lido })
+      const lido = lerArquivo(await conteudo.text(), new Date().toISOString())
+      const atual = await lerTudo()
+      const previas = {
+        mesclar: preverImportacao(atual, lido, 'mesclar'),
+        substituir: preverImportacao(atual, lido, 'substituir'),
+      }
+      const nome = voltando ? 'confirmando' : 'conferindo'
+      setFase({ nome, arquivo, lido, previas, voltando })
       devolverFoco(['importar-resumo'])
     } catch (erro) {
       const texto = erro instanceof ErroArquivo ? erro.message : 'Não consegui ler este arquivo.'
@@ -33,13 +50,18 @@ export function Importar() {
     }
   }
 
-  async function gravar(arquivo: string, lido: ArquivoLido, modo: 'mesclar' | 'substituir') {
-    setFase({ nome: 'gravando', arquivo, lido })
+  async function gravar(dados: Conferencia, modo: Modo) {
+    const { arquivo, lido } = dados
+    setFase({ ...dados, nome: 'gravando' })
     try {
-      const resumo = await importar(lido.dados, lido.tipo, modo)
+      // Primeiro o backup do que existe. Se ele falhar, a importação nem começa.
+      const copia = await montarCopia()
+      if (copia) baixarCopia(copia)
+      const resumos = await importar(lido.dados, modo, copia?.arquivo ?? null)
       await guardarMeta('ultimaImportacao', { arquivo, geradoEm: lido.geradoEm })
       await recarregar()
-      setFase({ nome: 'pronto', texto: contarResultado(resumo, modo) })
+      const aviso = copia ? ` Antes, guardei uma cópia aqui e nos downloads: ${copia.nome}.` : ''
+      setFase({ nome: 'pronto', texto: contarResultado(resumos, modo) + aviso })
       void pedirProtecao()
     } catch (erro) {
       setFase({ nome: 'erro', texto: `Nada foi mudado. ${explicarErro(erro)}` })
@@ -47,10 +69,16 @@ export function Importar() {
     devolverFoco(['importar-escolher'])
   }
 
+  function cancelar() {
+    setFase({ nome: 'inicio' })
+    devolverFoco(['importar-escolher'])
+  }
+
+  const { copiaAntes } = banco
   const parado = fase.nome === 'inicio' || fase.nome === 'pronto' || fase.nome === 'erro'
 
   return (
-    <section className="cartao cartao--roxo" aria-labelledby="importar-titulo">
+    <section className="cartao" aria-labelledby="importar-titulo">
       <h2 id="importar-titulo">Importar</h2>
       <p>
         Escolha o <strong>conteudo-privado.json</strong> ou um backup exportado aqui. O arquivo é
@@ -64,7 +92,8 @@ export function Importar() {
         hidden
         aria-label="Arquivo para importar"
         onChange={(e) => {
-          void escolher(e.target.files?.[0])
+          const arquivo = e.target.files?.[0]
+          if (arquivo) void conferir(arquivo.name, arquivo, false)
           e.target.value = '' // permite escolher o mesmo arquivo de novo
         }}
       />
@@ -88,20 +117,21 @@ export function Importar() {
 
       {(fase.nome === 'conferindo' || fase.nome === 'confirmando') && (
         <div id="importar-resumo" className="saida" tabIndex={-1}>
-          <Resumo arquivo={fase.arquivo} lido={fase.lido} />
+          <Resumo {...fase} modo={fase.nome === 'conferindo' ? 'mesclar' : 'substituir'} />
 
-          {fase.nome === 'conferindo' && (
+          {fase.nome === 'conferindo' && temOQueImportar(fase.lido) && (
             <>
               <p className="apagado">
-                <strong>Mesclar</strong> junta com o que já existe e nunca apaga nem troca o que você
-                criou ou editou{fase.lido.tipo === 'backup' && ', a não ser por uma edição sua mais recente'}
-                . <strong>Substituir tudo</strong> apaga o que está aqui e deixa só o arquivo.
+                <strong>Mesclar</strong> só junta: mantém tudo que você tem e acrescenta o que é novo.
+                Quando o mesmo item está nos dois, fica o seu. <strong>Substituir tudo</strong> apaga
+                o que está aqui e deixa só o arquivo; antes, mostro o que será apagado. Nos dois
+                casos, guardo antes uma cópia do que existe agora.
               </p>
               <div className="linha">
                 <button
                   type="button"
                   className="botao botao--principal"
-                  onClick={() => void gravar(fase.arquivo, fase.lido, 'mesclar')}
+                  onClick={() => void gravar(fase, 'mesclar')}
                 >
                   Mesclar
                 </button>
@@ -109,55 +139,74 @@ export function Importar() {
                   type="button"
                   className="botao"
                   onClick={() => {
-                    if (banco.vazio) return void gravar(fase.arquivo, fase.lido, 'substituir')
+                    if (banco.vazio) return void gravar(fase, 'substituir')
                     setFase({ ...fase, nome: 'confirmando' })
                     devolverFoco(['importar-resumo'])
                   }}
                 >
                   Substituir tudo
                 </button>
-                <button type="button" className="botao" onClick={() => {
-                    setFase({ nome: 'inicio' })
-                    devolverFoco(['importar-escolher'])
-                  }}
-                >
+                <button type="button" className="botao" onClick={cancelar}>
                   Cancelar
                 </button>
               </div>
             </>
           )}
+          {fase.nome === 'conferindo' && !temOQueImportar(fase.lido) && (
+            <button type="button" className="botao botao--curto" onClick={cancelar}>
+              Fechar
+            </button>
+          )}
 
           {fase.nome === 'confirmando' && (
             <>
               <p className="aviso aviso--erro">
-                Isto apaga tudo que está guardado agora:{' '}
-                {[...descreverContagens(banco.contagens, banco.fotos), 'as listas de consulta'].join(', ')}.{' '}
+                {fase.voltando
+                  ? 'Isto troca tudo que está guardado agora pela cópia. O que você mudou depois dela sai daqui. '
+                  : 'Isto apaga tudo que está guardado agora e deixa só o arquivo. '}
                 {banco.meus > 0 &&
-                  `Desses, ${plural(banco.meus, 'item foi criado ou editado', 'itens foram criados ou editados')} por você. `}
-                Não dá para desfazer.
+                  `Você tem ${plural(banco.meus, 'item criado ou editado', 'itens criados ou editados')} por você. `}
+                Antes, guardo uma cópia de como está agora.
               </p>
-              <BotaoExportar />
               <div className="linha">
                 <button
                   type="button"
                   className="botao botao--perigo"
-                  onClick={() => void gravar(fase.arquivo, fase.lido, 'substituir')}
+                  onClick={() => void gravar(fase, 'substituir')}
                 >
-                  Apagar e substituir
+                  {fase.voltando ? 'Voltar como estava' : 'Apagar e substituir'}
                 </button>
                 <button
                   type="button"
                   className="botao"
                   onClick={() => {
+                    if (fase.voltando) return cancelar()
                     setFase({ ...fase, nome: 'conferindo' })
                     devolverFoco(['importar-resumo'])
                   }}
                 >
-                  Voltar
+                  {fase.voltando ? 'Cancelar' : 'Voltar'}
                 </button>
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {parado && copiaAntes && (
+        <div className="saida">
+          <h3>Voltar atrás</h3>
+          <p>
+            Tenho uma cópia de como estava antes da importação de {dataHora(copiaAntes.em)}. Você vê
+            o que muda antes de confirmar.
+          </p>
+          <button
+            type="button"
+            className="botao botao--curto"
+            onClick={() => void conferir('Cópia automática', copiaAntes.arquivo, true)}
+          >
+            Conferir a cópia
+          </button>
         </div>
       )}
 
@@ -171,32 +220,23 @@ export function Importar() {
   )
 }
 
-function Resumo({ arquivo, lido }: { arquivo: string; lido: ArquivoLido }) {
-  const { dados, problemas, tipo, geradoEm } = lido
-  const contagens = Object.fromEntries(
-    NOMES_LISTAS.map((lista) => [lista, dados[lista].length]),
-  ) as Record<NomeLista, number>
-  const partes = [
-    ...descreverContagens(contagens, dados.fotos.length),
-    ...descreverReferencia(dados.referencia),
-  ]
+function temOQueImportar({ secoes }: ArquivoLido): boolean {
+  return Object.values(secoes).includes('ok')
+}
+
+function Resumo({ arquivo, lido, previas, modo }: Conferencia & { modo: Modo }) {
+  const { problemas, tipo, geradoEm } = lido
 
   return (
     <>
       <h3>{arquivo}</h3>
       <p>
         {tipo === 'backup' ? 'Backup do painel' : 'Conteúdo inicial'}
-        {geradoEm && `, gerado em ${dataHora(geradoEm)}`}. O arquivo tem:
+        {geradoEm && `, gerado em ${dataHora(geradoEm)}`}. Nada foi gravado ainda. Se você{' '}
+        {modo === 'mesclar' ? 'mesclar' : 'continuar'}, acontece isto:
       </p>
-      {partes.length > 0 ? (
-        <ul className="lista">
-          {partes.map((parte) => (
-            <li key={parte}>{parte}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="aviso">Nada que dê para importar.</p>
-      )}
+      <Previa linhas={previas[modo]} />
+      {!temOQueImportar(lido) && <p className="aviso">Nada que dê para importar.</p>}
       {problemas.map((problema) => (
         <p key={problema} className="aviso">
           {problema}
@@ -206,14 +246,9 @@ function Resumo({ arquivo, lido }: { arquivo: string; lido: ArquivoLido }) {
   )
 }
 
-function contarResultado(resumo: ResumoMescla, modo: 'mesclar' | 'substituir'): string {
-  if (modo === 'substituir') return `Pronto. Agora há ${plural(resumo.novos, 'item', 'itens')} do arquivo.`
-  const partes = [
-    resumo.novos > 0 && plural(resumo.novos, 'item novo', 'itens novos'),
-    resumo.atualizados > 0 && plural(resumo.atualizados, 'atualizado', 'atualizados'),
-    resumo.iguais > 0 && plural(resumo.iguais, 'já estava igual', 'já estavam iguais'),
-    resumo.mantidos > 0 &&
-      plural(resumo.mantidos, 'ficou com a versão daqui', 'ficaram com a versão daqui'),
-  ].filter(Boolean)
-  return `Pronto. ${partes.join(', ') || 'Nenhum item para juntar'}.`
+function contarResultado(resumos: ResumoMescla[], modo: Modo): string {
+  if (modo === 'substituir') return 'Pronto. Agora o painel tem só o que veio do arquivo.'
+  const novos = resumos.reduce((soma, resumo) => soma + resumo.novos, 0)
+  const existiam = resumos.reduce((soma, { iguais, diferentes }) => soma + iguais + diferentes.length, 0)
+  return `Pronto. ${plural(novos, 'item novo', 'itens novos')} e ${plural(existiam, 'que já existia e ficou como estava', 'que já existiam e ficaram como estavam')}. Nada foi apagado.`
 }

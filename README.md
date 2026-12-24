@@ -38,7 +38,14 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 
 1. Abra a aba **Backup** e clique em **Escolher arquivo**.
 2. Escolha o `conteudo-privado.json`. Ele é lido só no navegador.
-3. Confira o resumo e escolha **Mesclar** ou **Substituir tudo**.
+3. Confira o resumo: ele mostra, parte por parte, quanto vem no arquivo, quanto
+   há aqui e o que muda. Nada é gravado antes de você escolher.
+4. Escolha **Mesclar** ou **Substituir tudo**.
+
+Antes de gravar, o painel guarda sozinho uma cópia do que existia: uma no
+navegador (**Backup > Conferir a cópia** volta como estava) e outra nos
+downloads (`backup-antes-de-importar-...json`). Só a última cópia fica no
+navegador.
 
 ## Onde ficam os dados
 
@@ -47,8 +54,11 @@ navegador, trocar de computador ou limpar os dados do site faz o app abrir vazio
 O jeito de levar os dados de um lugar para outro é o backup: **Backup > Exportar
 tudo** baixa um `backup-AAAA-MM-DD.json`, que a outra máquina importa.
 
-- **Mesclar** junta com o que já existe. O conteúdo da empresa nunca troca o que
-  você criou ou editou. Entre dois backups, vale a sua edição mais recente.
+- **Mesclar** só junta: mantém tudo que já existe e acrescenta o que é novo. Se o
+  mesmo item estiver nos dois, fica o daqui, mesmo que o arquivo traga uma versão
+  mais nova. O resumo mostra quais são. Para reconhecer "o mesmo item", o painel
+  usa o código (telas, funções, PDV), o termo (glossário) ou o id e depois o
+  título (cola, casos e o resto).
 - **Substituir tudo** apaga o que está no navegador e deixa só o arquivo.
 - O endereço também conta: `localhost:5173` e `localhost:5174` são, para o
   navegador, dois sites diferentes, cada um com os seus dados.
@@ -59,7 +69,8 @@ tudo** baixa um `backup-AAAA-MM-DD.json`, que a outra máquina importa.
   contagem e as regras da chamada.
 - **Links:** endereços por grupo. As setas mudam a ordem dentro do grupo.
 - **Cola Sol.NET:** passo a passo por categoria, com a Referência rápida (telas,
-  funções, códigos do PDV e glossário) no topo.
+  funções, códigos do PDV e glossário) no topo. Manuais grandes (mais de 10
+  passos ou texto muito longo) só aparecem na busca ou em **Mostrar manuais**.
 - **Rejeições fiscais:** erros de nota, mensagens do sistema e casos reais.
 - **Gerador de chamada:** monta os textos e guarda modelos.
 - **Mensagens WhatsApp:** `{nome}` ou `{hora}` no texto viram campos para

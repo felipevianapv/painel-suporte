@@ -32,10 +32,10 @@
   align-items: center;
   gap: 12px;
   padding: 0 32px;
-  /* Tinge o canto esquerdo com a cor da aba. */
+  /* Tinge o canto esquerdo de azul. */
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--cor-aba) 24%, var(--fundo-topo)),
+    color-mix(in srgb, var(--azul-claro) 24%, var(--fundo-topo)),
     var(--fundo-topo) 65%
   );
   border-bottom: 1px solid var(--borda);
@@ -47,7 +47,7 @@
   position: absolute;
   inset: auto 0 -1px;
   height: 2px;
-  background: linear-gradient(90deg, var(--cor-aba), transparent 75%);
+  background: linear-gradient(90deg, var(--azul-claro), transparent 75%);
 }
 
 .topo__botao-menu {
@@ -78,7 +78,7 @@
 }
 
 .topo__hora {
-  color: var(--cor-aba);
+  color: var(--azul-claro);
   font-size: 1.25rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -123,25 +123,23 @@
   text-decoration: none;
 }
 
-/* Cada ícone tem a cor da própria aba, mesmo quando ela não está aberta. */
 .menu__link .icone {
-  color: var(--cor-aba);
+  color: var(--azul-claro);
 }
 
 .menu__link:hover {
-  background: color-mix(in srgb, var(--cor-aba) 14%, transparent);
+  background: color-mix(in srgb, var(--azul-claro) 14%, transparent);
   color: var(--texto);
 }
 
 .menu__link[aria-current='page'] {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--cor-aba) 34%, var(--menu-topo)),
-    color-mix(in srgb, var(--cor-aba) 8%, var(--menu-topo))
+    color-mix(in srgb, var(--azul-claro) 34%, var(--menu-topo)),
+    color-mix(in srgb, var(--azul-claro) 8%, var(--menu-topo))
   );
-  border-left-color: var(--dourado-claro);
-  box-shadow: 0 0 18px -6px var(--brilho-dourado);
-  color: var(--dourado-claro);
+  border-left-color: var(--azul-claro);
+  color: var(--texto);
   font-weight: 600;
 }
 
@@ -155,10 +153,8 @@
 
 .conteudo h1 {
   margin-bottom: 24px;
-  color: var(--dourado-claro);
   font-size: 1.75rem;
   line-height: 1.25;
-  text-shadow: 0 0 24px var(--brilho-dourado);
 }
 
 .conteudo h1::after {
@@ -168,7 +164,7 @@
   height: 3px;
   margin-top: 8px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--cor-aba), transparent);
+  background: linear-gradient(90deg, var(--azul-claro), transparent);
 }
 
 /* O título só recebe foco por código, não precisa de contorno. */

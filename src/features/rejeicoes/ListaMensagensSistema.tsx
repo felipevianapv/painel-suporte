@@ -21,7 +21,7 @@ export function ListaMensagensSistema({ itemAberto }: { itemAberto: string | nul
 
   return (
     <>
-      <section className="cartao cartao--petroleo" aria-label="Buscar e cadastrar mensagens">
+      <section className="cartao" aria-label="Buscar e cadastrar mensagens">
         <CampoBusca rotulo="Buscar mensagem do sistema" valor={busca} aoMudar={setBusca} />
         <button
           type="button"
@@ -44,10 +44,9 @@ export function ListaMensagensSistema({ itemAberto }: { itemAberto: string | nul
           <CartaoItem
             key={item.id}
             id={item.id}
-            tipo="petroleo"
             titulo={item.mensagem}
             destacado={item.id === itemAberto}
-            selos={item.onde && <Selo tipo="dourado">{item.onde}</Selo>}
+            selos={item.onde && <Selo tipo="destaque">{item.onde}</Selo>}
           >
             <TextoRotulado rotulo="Causa" texto={item.causa} />
             <TextoRotulado rotulo="O que fazer" texto={item.acao} copiar />

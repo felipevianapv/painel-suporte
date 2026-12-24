@@ -58,7 +58,7 @@ export function AbaInicio({ busca, aoBuscar }: Props) {
           {ABAS.filter((aba) => aba.id !== 'inicio').map(({ id, nome }) => {
             const contagem = contagemDe(id, banco)
             return (
-              <li key={id} data-aba={id}>
+              <li key={id}>
                 <a className="cartao atalho" href={linkDaAba(id)}>
                   <Icone nome={id} />
                   <strong>{nome}</strong>
@@ -73,7 +73,7 @@ export function AbaInicio({ busca, aoBuscar }: Props) {
       </nav>
 
       {regras.length > 0 && (
-        <section className="cartao cartao--roxo" aria-labelledby="regras-inicio-titulo">
+        <section className="cartao" aria-labelledby="regras-inicio-titulo">
           <h2 id="regras-inicio-titulo">Regras que eu não posso esquecer</h2>
           <p className="aviso">{TEXTO_FISCAL}</p>
           <ul className="lista">

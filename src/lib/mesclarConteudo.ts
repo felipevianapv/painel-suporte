@@ -1,5 +1,6 @@
 import {
   type Base,
+  type ChaveReferencia,
   type Dados,
   dadosVazios,
   type Foto,
@@ -7,22 +8,14 @@ import {
   type NomeLista,
   NOMES_LISTAS,
   type RegistroDe,
+  type RegistroMetaDe,
+  type RegistroReferencia,
+  type Secao,
+  SECOES,
 } from '../db/tipos.ts'
-import { semAcento } from './texto.ts'
-
-export type TipoArquivo = 'conteudo' | 'backup'
-
-export type ResumoMescla = {
-  novos: number
-  atualizados: number
-  /** Já existiam e ficaram como estavam, porque a versão daqui vale mais. */
-  mantidos: number
-  iguais: number
-}
-
-export function normalizarTitulo(texto: string): string {
-  return semAcento(texto).toLowerCase().replace(/\s+/g, ' ').trim()
-}
+import { contarReferencia, juntarReferencia } from './mesclarReferencia.ts'
+import { parear, type Passo, porChave, type ResumoMescla, resumoZerado } from './parear.ts'
+import { normalizarTitulo } from './texto.ts'
 
 // O "título" de cada tipo. Rejeições e mensagens usam dois campos porque o
 // mesmo código, ou a mesma mensagem, pode aparecer com significados diferentes.
@@ -47,104 +40,91 @@ function conteudoDe(item: Base): string {
   return JSON.stringify(campos.sort(([a], [b]) => (a < b ? -1 : 1)))
 }
 
-/**
- * O item que chega deve entrar no lugar do que já está aqui?
- *
- * - Conteúdo da empresa: só se eu não criei nem editei o daqui.
- * - Backup: o que eu editei vale mais que o não editado. Se os dois foram
- *   editados, vale a edição mais recente.
- */
-function novoVence(local: Base, novo: Base, tipo: TipoArquivo): boolean {
-  if (tipo === 'conteudo') return local.chaveArquivo !== null && local.editadoEm === null
-  const [daqui, deLa] = [local.editadoEm ?? '', novo.editadoEm ?? '']
-  if (daqui !== deLa) return deLa > daqui
-  return novo.atualizadoEm > local.atualizadoEm
-}
-
 function usosDe(item: Base): number {
   return 'usos' in item && typeof item.usos === 'number' ? item.usos : 0
 }
 
 type ListaMesclada<T> = { itens: T[]; trocaDeId: Map<string, string> }
 
+/**
+ * Como reconhecer que um item do arquivo já está aqui: primeiro pelo id; com o
+ * que sobrou, pelo título que ele tinha no arquivo.
+ */
+function passosDe<N extends NomeLista>(lista: N): Passo<RegistroDe<N>>[] {
+  type Item = RegistroDe<N>
+  const id = (item: Item) => item.id || null
+  const doArquivo = (item: Item) => item.chaveArquivo
+  return [
+    { meu: id, novo: id },
+    ...porChave<Item>({ meu: doArquivo, novo: doArquivo }, conteudoDe),
+    // Item meu só casa por título se o que chega não tem id para comparar.
+    // Senão, duas anotações diferentes com o mesmo título virariam uma só.
+    ...porChave<Item>(
+      {
+        meu: (item) => (item.chaveArquivo === null ? chaveDoItem(lista, item) : null),
+        novo: (item) => (item.id ? null : (item.chaveArquivo ?? chaveDoItem(lista, item))),
+      },
+      conteudoDe,
+    ),
+  ]
+}
+
 function mesclarLista<N extends NomeLista>(
   lista: N,
   atuais: readonly RegistroDe<N>[],
   novos: readonly RegistroDe<N>[],
-  tipo: TipoArquivo,
   resumo: ResumoMescla,
 ): ListaMesclada<RegistroDe<N>> {
   const itens = [...atuais]
   const trocaDeId = new Map<string, string>()
-  const parDe = new Map<RegistroDe<N>, number>()
-  const usados = new Set<number>()
+  const idsUsados = new Set(atuais.map((item) => item.id))
+  const pares = parear(atuais, novos, passosDe(lista))
 
-  function parear(novo: RegistroDe<N>, combina: (local: RegistroDe<N>) => boolean) {
-    if (parDe.has(novo)) return
-    const posicao = atuais.findIndex((local, i) => !usados.has(i) && combina(local))
-    if (posicao < 0) return
-    parDe.set(novo, posicao)
-    usados.add(posicao)
-  }
-
-  // Primeiro todos os pares por id. Só depois, com o que sobrou, por título.
-  for (const novo of novos) {
-    if (novo.id) parear(novo, (local) => local.id === novo.id)
-  }
-  for (const novo of novos) {
-    const chave = novo.chaveArquivo ?? chaveDoItem(lista, novo)
-    parear(novo, (local) => {
-      if (local.chaveArquivo !== null) {
-        return novo.chaveArquivo !== null && local.chaveArquivo === chave
-      }
-      // Item meu só casa por título se o que chega não tem id para comparar.
-      // Senão, duas anotações diferentes com o mesmo título virariam uma só.
-      return !novo.id && chaveDoItem(lista, local) === chave
-    })
-  }
-
-  for (const novo of novos) {
-    const posicao = parDe.get(novo)
+  novos.forEach((novo, i) => {
+    const posicao = pares[i]
     if (posicao === undefined) {
       // Id repetido no arquivo ganha outro, senão um item gravaria por cima do outro.
-      const idLivre = novo.id !== '' && !itens.some((item) => item.id === novo.id)
-      itens.push(idLivre ? novo : { ...novo, id: crypto.randomUUID() })
+      const id = novo.id !== '' && !idsUsados.has(novo.id) ? novo.id : crypto.randomUUID()
+      idsUsados.add(id)
+      itens.push({ ...novo, id })
       resumo.novos++
-      continue
+      return
     }
 
+    // Já existe: fica o daqui. Só o contador de usos aceita o maior dos dois.
     const local = atuais[posicao]
     if (novo.id && novo.id !== local.id) trocaDeId.set(novo.id, local.id)
-    // O contador de usos nunca diminui.
-    const usos = Math.max(usosDe(local), usosDe(novo))
-    const comUsos = 'usos' in local ? { usos } : {}
+    if (usosDe(novo) > usosDe(local)) itens[posicao] = { ...local, usos: usosDe(novo) }
 
-    if (conteudoDe(local) === conteudoDe(novo)) {
-      itens[posicao] = { ...local, ...comUsos }
-      resumo.iguais++
-    } else if (novoVence(local, novo, tipo)) {
-      itens[posicao] = { ...novo, ...comUsos, id: local.id, criadoEm: local.criadoEm }
-      resumo.atualizados++
-    } else {
-      itens[posicao] = { ...local, ...comUsos }
-      resumo.mantidos++
-    }
-  }
+    if (conteudoDe(local) === conteudoDe(novo)) resumo.iguais++
+    else resumo.diferentes.push(nomeDosDois(lista, local, novo))
+  })
   return { itens, trocaDeId }
 }
 
-/** Junta um arquivo ao que já existe. Nunca apaga nada do que já existe. */
+/** Se o id é o mesmo mas o título não, mostra os dois: podem ser outro assunto. */
+function nomeDosDois<N extends NomeLista>(lista: N, local: RegistroDe<N>, novo: RegistroDe<N>) {
+  const [daqui, deLa] = [TITULO[lista](local), TITULO[lista](novo)]
+  const mesmo = normalizarTitulo(daqui) === normalizarTitulo(deLa)
+  return mesmo ? daqui : `${daqui} (no arquivo: ${deLa})`
+}
+
+/**
+ * Junta um arquivo ao que já existe. Nunca apaga nem troca nada: o que está nos
+ * dois fica com a versão daqui, e do arquivo entra só o que é novo.
+ */
 export function mesclarConteudo(
   atual: Dados,
   novo: Dados,
-  tipo: TipoArquivo,
-): { dados: Dados; resumo: ResumoMescla } {
-  const resumo: ResumoMescla = { novos: 0, atualizados: 0, mantidos: 0, iguais: 0 }
+): { dados: Dados; porSecao: Record<Secao, ResumoMescla> } {
   const dados = dadosVazios()
   const trocas = new Map<NomeLista, Map<string, string>>()
+  const porSecao = Object.fromEntries(
+    SECOES.map((secao) => [secao, resumoZerado()]),
+  ) as Record<Secao, ResumoMescla>
 
   function juntar<N extends NomeLista>(lista: N) {
-    const resultado = mesclarLista(lista, atual[lista], novo[lista], tipo, resumo)
+    const resultado = mesclarLista(lista, atual[lista], novo[lista], porSecao[lista])
     const destino: Pick<Listas, N> = dados
     destino[lista] = resultado.itens as Listas[N]
     trocas.set(lista, resultado.trocaDeId)
@@ -159,22 +139,30 @@ export function mesclarConteudo(
       return { ...foto, donoId: trocas.get(foto.donoTipo)?.get(foto.donoId) ?? foto.donoId }
     })
   dados.fotos = [...atual.fotos, ...fotosNovas]
+  porSecao.fotos.novos = fotosNovas.length
+  porSecao.fotos.iguais = novo.fotos.length - fotosNovas.length
 
-  // Partes só de consulta não são editáveis no app. Do conteúdo vale sempre o
-  // arquivo; do backup, vale a mais recente.
+  function juntarParte<K extends ChaveReferencia>(chave: K, doArquivo: RegistroMetaDe<K>) {
+    const local = atual.referencia.find((registro) => registro.id === chave) as
+      | RegistroMetaDe<K>
+      | undefined
+    if (!local) {
+      porSecao[chave].novos = contarReferencia(chave, doArquivo.valor)
+      return doArquivo
+    }
+    const valor = juntarReferencia(chave, local.valor, doArquivo.valor, porSecao[chave])
+    return { ...local, valor }
+  }
   const referencia = new Map(atual.referencia.map((registro) => [registro.id, registro]))
   for (const registro of novo.referencia) {
-    const local = referencia.get(registro.id)
-    if (!local || tipo === 'conteudo' || registro.atualizadoEm > local.atualizadoEm) {
-      referencia.set(registro.id, registro)
-    }
+    referencia.set(registro.id, juntarParte(registro.id, registro) as RegistroReferencia)
   }
   dados.referencia = [...referencia.values()]
 
-  return { dados, resumo }
+  return { dados, porSecao }
 }
 
 /** Para "Substituir tudo": usa só o arquivo, dando id a quem não tem. */
 export function completarIds(dados: Dados): Dados {
-  return mesclarConteudo(dadosVazios(), dados, 'backup').dados
+  return mesclarConteudo(dadosVazios(), dados).dados
 }

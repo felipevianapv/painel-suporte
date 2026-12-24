@@ -8,7 +8,6 @@ type CartaoProps = {
   titulo: string
   /** Etiquetas ao lado do título: tela, fiscal, tags. */
   selos?: ReactNode
-  tipo?: 'azul' | 'roxo' | 'petroleo'
   /** Veio da busca global: abre e rola até ele. */
   destacado?: boolean
   children: ReactNode
@@ -19,7 +18,6 @@ export function CartaoItem({
   id,
   titulo,
   selos,
-  tipo = 'azul',
   destacado = false,
   children,
 }: CartaoProps) {
@@ -29,7 +27,7 @@ export function CartaoItem({
     <details
       ref={ref}
       id={idDoCartao(id)}
-      className={`cartao cartao--${tipo} item ${destacado ? 'item--destacado' : ''}`}
+      className={`cartao item ${destacado ? 'item--destacado' : ''}`}
     >
       <summary className="item__resumo">
         <h3>{titulo}</h3>
@@ -40,7 +38,7 @@ export function CartaoItem({
   )
 }
 
-export function Selo({ children, tipo }: { children: ReactNode; tipo?: 'dourado' | 'fiscal' }) {
+export function Selo({ children, tipo }: { children: ReactNode; tipo?: 'destaque' | 'fiscal' }) {
   return <span className={tipo ? `selo selo--${tipo}` : 'selo'}>{children}</span>
 }
 

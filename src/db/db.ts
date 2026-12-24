@@ -1,5 +1,6 @@
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb'
-import { completarIds, mesclarConteudo, type ResumoMescla, type TipoArquivo } from '../lib/mesclarConteudo.ts'
+import { completarIds, mesclarConteudo } from '../lib/mesclarConteudo.ts'
+import type { ResumoMescla } from '../lib/parear.ts'
 import {
   type Base,
   type Dados,
@@ -148,14 +149,16 @@ export async function excluir(lista: NomeLista, id: string): Promise<void> {
 
 /* ---------- Meta: fatos deste navegador ---------- */
 
+function registroMeta<K extends keyof MetaLocal>(id: K, valor: MetaLocal[K]): RegistroMeta {
+  const agora = new Date().toISOString()
+  return { id, valor, criadoEm: agora, atualizadoEm: agora } as RegistroMeta
+}
+
 export async function guardarMeta<K extends keyof MetaLocal>(
   id: K,
   valor: MetaLocal[K],
 ): Promise<void> {
-  const agora = new Date().toISOString()
-  const banco = await abrir()
-  const registro = { id, valor, criadoEm: agora, atualizadoEm: agora } as RegistroMeta
-  await banco.put('meta', registro)
+  await (await abrir()).put('meta', registroMeta(id, valor))
 }
 
 export async function lerMeta(): Promise<RegistroMeta[]> {
@@ -202,7 +205,7 @@ export async function excluirFoto(id: string): Promise<void> {
 
 /* ---------- Importar, exportar e apagar ---------- */
 
-const META_LOCAL: readonly string[] = ['ultimoBackup', 'ultimaImportacao'] satisfies (keyof MetaLocal)[]
+const META_LOCAL: readonly string[] = ['ultimoBackup', 'ultimaImportacao', 'copiaAntes'] satisfies (keyof MetaLocal)[]
 
 export function ehReferencia(registro: RegistroMeta): registro is RegistroReferencia {
   return !META_LOCAL.includes(registro.id)
@@ -237,14 +240,16 @@ export async function lerTudo(): Promise<Dados> {
 }
 
 /**
- * Grava um arquivo já conferido. Ler, mesclar e gravar acontecem em uma
+ * Grava um arquivo já conferido e devolve o que a mescla fez em cada parte.
+ * Ler, mesclar e gravar acontecem em uma
  * transação só: se faltar espaço ou der erro, tudo continua como estava.
+ * A `copia` é o backup de antes: ou entra junto com a importação, ou nada entra.
  */
 export async function importar(
   novo: Dados,
-  tipo: TipoArquivo,
   modo: 'mesclar' | 'substituir',
-): Promise<ResumoMescla> {
+  copia: Blob | null,
+): Promise<ResumoMescla[]> {
   const tx = (await abrir()).transaction(TODOS_OS_STORES, 'readwrite')
   // O erro de verdade sai no "catch" lá embaixo; aqui é só para o navegador
   // não reclamar de um segundo erro igual.
@@ -253,15 +258,13 @@ export async function importar(
 
   try {
     let dados: Dados
-    let resumo: ResumoMescla
-
+    let resumos: ResumoMescla[] = []
     if (modo === 'mesclar') {
-      ;({ dados, resumo } = mesclarConteudo(await lerDaTransacao(tx), novo, tipo))
+      const mescla = mesclarConteudo(await lerDaTransacao(tx), novo)
+      dados = mescla.dados
+      resumos = Object.values(mescla.porSecao)
     } else {
       dados = completarIds(novo)
-      const novos = NOMES_LISTAS.reduce((soma, lista) => soma + dados[lista].length, 0)
-      resumo = { novos, atualizados: 0, mantidos: 0, iguais: 0 }
-
       for (const lista of NOMES_LISTAS) tarefas.push(tx.objectStore(lista).clear())
       tarefas.push(tx.objectStore('fotos').clear())
       for (const id of await tx.objectStore('meta').getAllKeys()) {
@@ -274,9 +277,10 @@ export async function importar(
     }
     for (const foto of dados.fotos) tarefas.push(tx.objectStore('fotos').put(foto))
     for (const registro of dados.referencia) tarefas.push(tx.objectStore('meta').put(registro))
+    if (copia) tarefas.push(tx.objectStore('meta').put(registroMeta('copiaAntes', copia)))
 
     await Promise.all([...tarefas, tx.done])
-    return resumo
+    return resumos
   } catch (erro) {
     void Promise.allSettled(tarefas)
     try {

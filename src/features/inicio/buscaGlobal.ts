@@ -5,7 +5,7 @@ import { linkDaAba } from '../../lib/rota.ts'
 import { linkDeReferencia, type TabelaReferencia } from '../cola/linkReferencia.ts'
 
 export type Achado = { titulo: string; detalhe: string; endereco: string }
-export type GrupoDeAchados = { nome: string; aba: AbaId; achados: Achado[] }
+export type GrupoDeAchados = { nome: string; achados: Achado[] }
 
 type Fonte = Pick<EstadoBanco, 'listas' | 'referencia'>
 
@@ -24,7 +24,7 @@ export function buscarEmTudo({ listas, referencia }: Fonte, termo: string): Grup
       const { titulo, detalhe, item } = mostrar(achado)
       return { titulo, detalhe, endereco: linkDaAba(aba, item) }
     })
-    if (achados.length > 0) grupos.push({ nome, aba, achados })
+    if (achados.length > 0) grupos.push({ nome, achados })
   }
 
   /** Linhas da Referência rápida: [código, nome, ...resto]. */

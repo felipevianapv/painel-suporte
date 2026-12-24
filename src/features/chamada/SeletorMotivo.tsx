@@ -23,7 +23,7 @@ export function SeletorMotivo({ motivo, fiscal, conteudo, erro, aoEscolher, aoDi
   ]
 
   return (
-    <section className="cartao cartao--roxo" aria-labelledby="motivo-titulo">
+    <section className="cartao" aria-labelledby="motivo-titulo">
       <h2 id="motivo-titulo">Motivo</h2>
 
       <div className="campo">

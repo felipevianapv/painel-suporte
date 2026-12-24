@@ -44,7 +44,7 @@ export function AbaPlantao() {
 
       <QuadroSemana hoje={status.diaSemana} feriado={feriado} horarios={horarios} />
 
-      <section className="cartao cartao--petroleo" aria-labelledby="regras-titulo">
+      <section className="cartao" aria-labelledby="regras-titulo">
         <h2 id="regras-titulo">Regras do plantão</h2>
         <ul className="lista">
           {(plantao?.regras ?? REGRAS_PADRAO).map((regra) => (
@@ -63,7 +63,7 @@ type QuadroProps = { hoje: number; feriado: boolean; horarios: HorariosAtendimen
 
 function QuadroSemana({ hoje, feriado, horarios }: QuadroProps) {
   return (
-    <section className="cartao cartao--roxo" aria-labelledby="semana-titulo">
+    <section className="cartao" aria-labelledby="semana-titulo">
       <h2 id="semana-titulo">Horários da semana</h2>
       <table className="tabela" aria-labelledby="semana-titulo">
         <thead>

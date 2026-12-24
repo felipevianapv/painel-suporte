@@ -23,7 +23,6 @@ export function MenuLateral({ abaAtual, aberto, aoFechar }: Props) {
             <li key={aba.id}>
               <a
                 className="menu__link"
-                data-aba={aba.id}
                 href={linkDaAba(aba.id)}
                 aria-current={aba.id === abaAtual ? 'page' : undefined}
                 onClick={aoFechar}

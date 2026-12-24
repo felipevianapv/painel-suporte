@@ -9,15 +9,23 @@ import {
   type Referencia,
   type RegistroDe,
   type RegistroReferencia,
+  type Secao,
+  SECOES,
 } from '../db/tipos.ts'
 import { textoParaImagem } from './imagemTexto.ts'
 import type { Horarios, NoMotivo } from './conteudo.ts'
-import { chaveDoItem, type TipoArquivo } from './mesclarConteudo.ts'
+import { chaveDoItem } from './mesclarConteudo.ts'
+import { estaVazio } from './mesclarReferencia.ts'
 import { FORMULARIO_VAZIO, type FormularioChamada } from './montarChamada.ts'
 
 export const FORMATO_CONTEUDO = 'painel-suporte-conteudo'
 export const FORMATO_BACKUP = 'painel-suporte-backup'
 export const VERSAO_ARQUIVO = 1
+
+export type TipoArquivo = 'conteudo' | 'backup'
+
+/** Como cada parte veio no arquivo. Só "ok" muda alguma coisa ao mesclar. */
+export type SituacaoSecao = 'ok' | 'vazia' | 'ausente' | 'formato'
 
 export type ArquivoLido = {
   tipo: TipoArquivo
@@ -25,6 +33,7 @@ export type ArquivoLido = {
   dados: Dados
   /** O que não deu para aproveitar, em português simples. */
   problemas: string[]
+  secoes: Record<Secao, SituacaoSecao>
 }
 
 /** Erro com mensagem pronta para mostrar na tela. */
@@ -171,7 +180,31 @@ function lerNos(valor: unknown): NoMotivo[] {
   })
 }
 
-const LER_REFERENCIA: { [K in ChaveReferencia]: (valor: unknown) => Referencia[K] } = {
+/**
+ * Lê uma lista de consulta. Se ela não é uma lista, ou se nada nela serve, dá
+ * erro em vez de virar uma lista vazia: assim a tela avisa e nada se perde.
+ */
+function listaDe<T>(
+  valor: unknown,
+  avisar: Avisar,
+  ler: (o: Objeto) => T,
+  serve: (item: T) => boolean,
+): T[] {
+  if (valor === null) return []
+  if (!Array.isArray(valor)) throw new ErroArquivo('não é uma lista')
+  const itens = objetos(valor).map(ler).filter(serve)
+  if (valor.length > 0 && itens.length === 0) {
+    throw new ErroArquivo('nenhum item está no formato esperado')
+  }
+  if (itens.length < valor.length) avisar(valor.length - itens.length)
+  return itens
+}
+
+type Avisar = (ignorados: number) => void
+
+const LER_REFERENCIA: {
+  [K in ChaveReferencia]: (valor: unknown, avisar: Avisar) => Referencia[K]
+} = {
   chamada: (valor) => {
     if (!ehObjeto(valor)) throw new ErroArquivo('fora do formato')
     const padrao = ehObjeto(valor.campos_padrao) ? valor.campos_padrao : {}
@@ -211,32 +244,64 @@ const LER_REFERENCIA: { [K in ChaveReferencia]: (valor: unknown) => Referencia[K
       regras: textos(valor.regras),
     }
   },
-  telas: (valor) =>
-    objetos(valor).map((o) => ({
-      codigo: texto(o.codigo),
-      nome: texto(o.nome),
-      tipo: texto(o.tipo),
-      obs: texto(o.obs),
-    })),
+  telas: (valor, avisar) =>
+    listaDe(
+      valor,
+      avisar,
+      (o) => ({
+        codigo: texto(o.codigo),
+        nome: texto(o.nome),
+        tipo: texto(o.tipo),
+        obs: texto(o.obs),
+      }),
+      (i) => i.codigo !== '' || i.nome !== '',
+    ),
   telas_nao_mexer: texto,
-  funcoes: (valor) =>
-    objetos(valor).map((o) => ({
-      codigo: texto(o.codigo),
-      nome: texto(o.nome),
-      tela: texto(o.tela),
-      obs: texto(o.obs),
-    })),
-  pdv_codigos: (valor) =>
-    objetos(valor).map((o) => ({ codigo: texto(o.codigo), funcao: texto(o.funcao) })),
+  funcoes: (valor, avisar) =>
+    listaDe(
+      valor,
+      avisar,
+      (o) => ({
+        codigo: texto(o.codigo),
+        nome: texto(o.nome),
+        tela: texto(o.tela),
+        obs: texto(o.obs),
+      }),
+      (i) => i.codigo !== '' || i.nome !== '',
+    ),
+  pdv_codigos: (valor, avisar) =>
+    listaDe(
+      valor,
+      avisar,
+      (o) => ({
+        codigo: texto(o.codigo),
+        funcao: texto(o.funcao),
+      }),
+      (i) => i.codigo !== '' || i.funcao !== '',
+    ),
   pdv_observacoes: textos,
-  glossario: (valor) =>
-    objetos(valor).map((o) => ({ termo: texto(o.termo), definicao: texto(o.definicao) })),
-  casos: (valor) =>
-    objetos(valor).map((o) => ({
-      titulo: texto(o.titulo),
-      licao: texto(o.licao),
-      fiscal: o.fiscal === true,
-    })),
+  glossario: (valor, avisar) =>
+    listaDe(
+      valor,
+      avisar,
+      (o) => ({
+        termo: texto(o.termo),
+        definicao: texto(o.definicao),
+      }),
+      (i) => i.termo !== '',
+    ),
+  casos: (valor, avisar) =>
+    listaDe(
+      valor,
+      avisar,
+      (o) => ({
+        ...(texto(o.id) && { id: texto(o.id) }),
+        titulo: texto(o.titulo),
+        licao: texto(o.licao),
+        fiscal: o.fiscal === true,
+      }),
+      (i) => i.titulo !== '' || i.licao !== '',
+    ),
 }
 
 // No arquivo de conteúdo, duas listas têm nome diferente do store.
@@ -260,8 +325,10 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
       'Este arquivo não é do painel. Escolha o conteudo-privado.json ou um backup exportado aqui.',
     )
   }
-  if (typeof json.versao === 'number' && json.versao > VERSAO_ARQUIVO) {
-    throw new ErroArquivo('Este arquivo é de uma versão mais nova do painel. Atualize o painel antes.')
+  if (json.versao !== VERSAO_ARQUIVO) {
+    throw new ErroArquivo(
+      `Este arquivo não é da versão ${VERSAO_ARQUIVO}, a única que o painel conhece. Nada foi mudado.`,
+    )
   }
 
   const ehBackup = formato === FORMATO_BACKUP
@@ -270,6 +337,9 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
 
   const dados = dadosVazios()
   const problemas: string[] = []
+  const secoes = Object.fromEntries(
+    SECOES.map((secao) => [secao, 'ausente']),
+  ) as Record<Secao, SituacaoSecao>
 
   function data(valor: unknown): string {
     return typeof valor === 'string' && !Number.isNaN(Date.parse(valor)) ? valor : agora
@@ -291,8 +361,11 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
     const nome = ehBackup ? lista : (NOME_NO_CONTEUDO[lista] ?? lista)
     const bruto = raiz[nome]
     if (bruto === undefined) return []
+    secoes[lista] = 'vazia'
+    if (bruto === null) return []
     if (!Array.isArray(bruto)) {
-      problemas.push(`"${nome}" não é uma lista e foi ignorado.`)
+      secoes[lista] = 'formato'
+      problemas.push(`"${nome}": não é uma lista. Esta parte foi ignorada.`)
       return []
     }
 
@@ -304,6 +377,8 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
       else ignorados++
     }
     if (ignorados > 0) problemas.push(ficaramDeFora(ignorados, `em "${nome}"`))
+    if (lidos.length > 0) secoes[lista] = 'ok'
+    else if (ignorados > 0) secoes[lista] = 'formato'
     return lidos
   }
 
@@ -318,14 +393,20 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
     if (guardado === undefined) continue
     const registro = ehBackup && ehObjeto(guardado) ? guardado : { valor: guardado }
     try {
+      const valor = LER_REFERENCIA[chave](registro.valor, (ignorados) =>
+        problemas.push(ficaramDeFora(ignorados, `em "${chave}"`)),
+      )
+      secoes[chave] = estaVazio(valor) ? 'vazia' : 'ok'
+      if (estaVazio(valor)) continue
       dados.referencia.push({
         id: chave,
-        valor: LER_REFERENCIA[chave](registro.valor),
+        valor,
         criadoEm: data(registro.criadoEm),
         atualizadoEm: data(registro.atualizadoEm),
       } as RegistroReferencia)
     } catch (erro) {
       const motivo = erro instanceof ErroArquivo ? erro.message : 'fora do formato'
+      secoes[chave] = 'formato'
       problemas.push(`"${chave}": ${motivo}. Esta parte foi ignorada.`)
     }
   }
@@ -342,6 +423,9 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
       } else ignoradas++
     }
     if (ignoradas > 0) problemas.push(ficaramDeFora(ignoradas, 'nas fotos'))
+    if (dados.fotos.length > 0) secoes.fotos = 'ok'
+    else if (ignoradas > 0) secoes.fotos = 'formato'
+    else if (raiz.fotos !== undefined) secoes.fotos = 'vazia'
   }
 
   return {
@@ -349,6 +433,7 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
     geradoEm: texto(ehBackup ? json.exportado_em : json.gerado_em),
     dados,
     problemas,
+    secoes,
   }
 }
 

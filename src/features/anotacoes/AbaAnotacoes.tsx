@@ -96,7 +96,7 @@ function CartaoAnotacao({ anotacao, destacado, aoEditar }: CartaoProps) {
       ref={ref}
       id={idDoCartao(id)}
       tabIndex={-1}
-      className={`cartao cartao--roxo item ${destacado ? 'item--destacado' : ''}`}
+      className={`cartao item ${destacado ? 'item--destacado' : ''}`}
     >
       <div className="item__corpo item__corpo--solto">
         <div className="saida__topo">
@@ -105,7 +105,7 @@ function CartaoAnotacao({ anotacao, destacado, aoEditar }: CartaoProps) {
         </div>
         {(fixada || tags.length > 0) && (
           <div className="selos">
-            {fixada && <Selo tipo="dourado">Fixada</Selo>}
+            {fixada && <Selo tipo="destaque">Fixada</Selo>}
             {tags.map((tag) => (
               <Selo key={tag}>{tag}</Selo>
             ))}

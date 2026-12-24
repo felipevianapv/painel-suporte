@@ -6,7 +6,7 @@ import { explicarErro } from '../../db/db.ts'
 import { excluirItem, salvarItem, useEstadoBanco } from '../../db/estado.ts'
 import { baseNova } from '../../db/tipos.ts'
 import { trechosSensiveis } from '../../lib/detectarDadoSensivel.ts'
-import { normalizarTitulo } from '../../lib/mesclarConteudo.ts'
+import { normalizarTitulo } from '../../lib/texto.ts'
 import { estaEmBranco, type FormularioChamada } from '../../lib/montarChamada.ts'
 
 type Props = { form: FormularioChamada; aoUsar: (form: FormularioChamada) => void }

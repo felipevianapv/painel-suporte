@@ -2,7 +2,7 @@
 h2,
 h3 {
   margin: 0;
-  color: color-mix(in srgb, var(--cor-aba) 75%, white);
+  color: var(--texto);
   font-size: 1.125rem;
   line-height: 1.35;
 }
@@ -22,10 +22,10 @@ h3 {
   gap: 20px;
 }
 
-/* O tipo do cartão troca só estas duas variáveis. */
+/* A situação do atendimento troca só estas duas variáveis. */
 .cartao {
-  --fundo-cartao: var(--cartao-azul);
-  --brilho-cartao: var(--borda-azul);
+  --fundo-cartao: var(--cartao);
+  --brilho-cartao: var(--borda-cartao);
 
   position: relative;
   isolation: isolate;
@@ -33,16 +33,6 @@ h3 {
   background: var(--fundo-cartao) border-box;
   border: 1px solid color-mix(in srgb, var(--brilho-cartao) 55%, transparent);
   border-radius: var(--raio-cartao);
-}
-
-.cartao--roxo {
-  --fundo-cartao: var(--cartao-roxo);
-  --brilho-cartao: var(--borda-roxo);
-}
-
-.cartao--petroleo {
-  --fundo-cartao: var(--cartao-petroleo);
-  --brilho-cartao: var(--borda-petroleo);
 }
 
 /* Brilho em volta do cartão. Anima a opacidade, que é mais leve que animar a
@@ -93,20 +83,16 @@ h3 {
   position: relative;
   overflow: hidden;
   padding: 8px 16px;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--cor-aba) 26%, var(--fundo-campo)),
-    var(--fundo-campo)
-  );
-  border: 1px solid color-mix(in srgb, var(--cor-aba) 70%, var(--fundo-campo));
+  background: var(--fundo-campo);
+  border: 1px solid var(--dourado);
   border-radius: var(--raio);
 }
 
 .botao:hover:not(:disabled) {
-  border-color: var(--cor-aba);
+  border-color: var(--dourado-claro);
 }
 
-/* Botão principal e botão escolhido: dourados */
+/* Botão principal e botão escolhido: cheios de dourado */
 .botao--principal:not(:disabled),
 .botao[aria-pressed='true'] {
   background: var(--fundo-dourado);
@@ -210,7 +196,7 @@ textarea {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--cor-aba);
+  accent-color: var(--azul-claro);
 }
 
 /* Avisos */
@@ -302,7 +288,7 @@ textarea {
 }
 
 .tabela__hoje > * {
-  background: color-mix(in srgb, var(--cor-aba) 18%, var(--fundo-campo));
+  background: color-mix(in srgb, var(--azul-claro) 18%, var(--fundo-campo));
   font-weight: 600;
 }
 
@@ -405,11 +391,11 @@ textarea {
 
 .escolha:hover,
 .arvore__no:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--cor-aba) 18%, var(--fundo-campo));
+  background: color-mix(in srgb, var(--azul-claro) 18%, var(--fundo-campo));
 }
 
 .escolha:hover {
-  border-color: var(--cor-aba);
+  border-color: var(--azul-claro);
 }
 
 .arvore__no:disabled {
@@ -436,5 +422,47 @@ textarea {
   .botao[aria-pressed='true'] {
     outline: 2px solid;
     outline-offset: -4px;
+  }
+}
+
+/* O que uma importação vai mudar, uma linha por seção */
+.previa {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previa__linha {
+  display: grid;
+  grid-template-columns: minmax(150px, 180px) minmax(170px, 240px) minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.previa__numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+.previa__linha--ignorada {
+  color: var(--texto-apagado);
+}
+
+.previa__linha--perde .previa__efeito {
+  color: var(--ambar);
+  font-weight: 600;
+}
+
+.previa__diferentes summary {
+  min-height: var(--altura-clique);
+  padding: 10px 0;
+  color: var(--azul-claro);
+  cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .previa__linha {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

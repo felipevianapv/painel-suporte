@@ -159,7 +159,7 @@ export function AbaChamada({ form, aoMudar }: Props) {
         aoDigitar={(texto) => aoMudar({ ...form, motivo: texto })}
       />
 
-      <section className="cartao cartao--petroleo" aria-labelledby="pronto-titulo">
+      <section className="cartao" aria-labelledby="pronto-titulo">
         <div className="saida__topo">
           <h2 id="pronto-titulo">Texto pronto</h2>
           <BotaoCopiar
@@ -200,7 +200,7 @@ export function AbaChamada({ form, aoMudar }: Props) {
       <Modelos form={form} aoUsar={trocarTudo} />
 
       {conteudo && conteudo.exemplos.length > 0 && (
-        <section className="cartao cartao--roxo" aria-labelledby="exemplos-titulo">
+        <section className="cartao" aria-labelledby="exemplos-titulo">
           <h2 id="exemplos-titulo">Exemplos prontos</h2>
           <p className="apagado">Clique para preencher o formulário e depois troque pelos seus dados.</p>
           <ul className="escolhas">

@@ -88,7 +88,7 @@ function CartaoMensagem({ mensagem, destacado, aoEditar }: CartaoProps) {
       ref={ref}
       id={idDoCartao(id)}
       tabIndex={-1}
-      className={`cartao cartao--petroleo item ${destacado ? 'item--destacado' : ''}`}
+      className={`cartao item ${destacado ? 'item--destacado' : ''}`}
     >
       <div className="item__corpo item__corpo--solto">
         <div className="saida__topo">

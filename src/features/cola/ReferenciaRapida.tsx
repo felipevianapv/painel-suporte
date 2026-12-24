@@ -55,7 +55,7 @@ export function ReferenciaRapida({ abrirEm }: { abrirEm: string | null }) {
   const visiveis = buscaNormalizada(linhas, busca, (linha) => linha)
 
   return (
-    <details ref={ref} className="cartao cartao--petroleo item">
+    <details ref={ref} className="cartao item">
       <summary className="item__resumo">
         <h2>Referência rápida</h2>
         <span className="apagado">telas, funções, códigos do PDV e glossário</span>

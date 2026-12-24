@@ -33,7 +33,7 @@ export function ListaRejeicoes({ itemAberto, aoGerarChamada }: Props) {
 
   return (
     <>
-      <section className="cartao cartao--roxo" aria-label="Buscar e cadastrar rejeições">
+      <section className="cartao" aria-label="Buscar e cadastrar rejeições">
         <CampoBusca rotulo="Buscar por código ou mensagem" valor={busca} aoMudar={setBusca} />
         <button
           type="button"
@@ -82,12 +82,11 @@ function CartaoRejeicao({ rejeicao, destacado, aoEditar, aoGerar }: CartaoProps)
   return (
     <CartaoItem
       id={rejeicao.id}
-      tipo="roxo"
       titulo={mensagem || `Rejeição ${codigo}`}
       destacado={destacado}
       selos={
         <>
-          {codigo && <Selo tipo="dourado">{codigo}</Selo>}
+          {codigo && <Selo tipo="destaque">{codigo}</Selo>}
           {fiscal && <Selo tipo="fiscal">FISCAL</Selo>}
           {tipo && <Selo>{tipo}</Selo>}
           <SeloFotos donoId={rejeicao.id} />

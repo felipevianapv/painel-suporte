@@ -25,7 +25,7 @@ export function Espaco() {
   const guardado = descreverContagens(banco.contagens, banco.fotos)
 
   return (
-    <section className="cartao cartao--petroleo" aria-labelledby="espaco-titulo">
+    <section className="cartao" aria-labelledby="espaco-titulo">
       <h2 id="espaco-titulo">O que está guardado</h2>
       <p>{guardado.length > 0 ? `${guardado.join(', ')}.` : 'Nada ainda.'}</p>
       <p>

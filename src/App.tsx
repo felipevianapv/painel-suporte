@@ -66,7 +66,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" data-aba={abaAtual}>
+    <div className="app">
       {/* Um botão, e não um link: "#conteudo" no endereço trocaria de aba. */}
       <button type="button" className="botao pular" onClick={() => tituloRef.current?.focus()}>
         Pular para o conteúdo

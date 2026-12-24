@@ -45,6 +45,8 @@ export type EstadoBanco = {
   vazio: boolean
   ultimoBackup: string | null
   ultimaImportacao: (UltimaImportacao & { em: string }) | null
+  /** Backup feito sozinho antes da última importação. */
+  copiaAntes: { arquivo: Blob; em: string } | null
 }
 
 function contar(listas: Listas): Record<NomeLista, number> {
@@ -76,6 +78,7 @@ let atual: EstadoBanco = {
   vazio: true,
   ultimoBackup: null,
   ultimaImportacao: null,
+  copiaAntes: null,
 }
 const ouvintes = new Set<() => void>()
 
@@ -154,6 +157,7 @@ export async function recarregar(): Promise<void> {
     const fotos = Object.values(fotosPorDono).flat().length
     const partes = meta.filter(ehReferencia)
     const importacao = buscar(meta, 'ultimaImportacao')
+    const copia = buscar(meta, 'copiaAntes')
 
     definirConteudo({
       chamada: buscar(meta, 'chamada')?.valor ?? null,
@@ -171,6 +175,7 @@ export async function recarregar(): Promise<void> {
       vazio: itens.length + fotos + partes.length === 0,
       ultimoBackup: buscar(meta, 'ultimoBackup')?.atualizadoEm ?? null,
       ultimaImportacao: importacao ? { ...importacao.valor, em: importacao.atualizadoEm } : null,
+      copiaAntes: copia ? { arquivo: copia.valor, em: copia.atualizadoEm } : null,
     })
   } catch (erro) {
     publicar({ ...atual, situacao: 'erro', erro: explicarErro(erro) })

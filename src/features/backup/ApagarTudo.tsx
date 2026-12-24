@@ -6,7 +6,7 @@ import { devolverFoco } from '../../lib/foco.ts'
 const PALAVRA = 'APAGAR'
 
 export function ApagarTudo() {
-  const { vazio, situacao } = useEstadoBanco()
+  const { vazio, situacao, copiaAntes } = useEstadoBanco()
   const [aberto, setAberto] = useState(false)
   const [digitado, setDigitado] = useState('')
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -31,14 +31,17 @@ export function ApagarTudo() {
   return (
     <section className="cartao" aria-labelledby="apagar-titulo">
       <h2 id="apagar-titulo">Apagar tudo</h2>
-      <p>Apaga deste navegador todo o conteúdo, as anotações e as fotos. Não dá para desfazer.</p>
+      <p>
+        Apaga deste navegador todo o conteúdo, as anotações, as fotos e a cópia automática. Não dá
+        para desfazer.
+      </p>
 
       {!aberto && (
         <button
           id="apagar-tudo"
           type="button"
           className="botao botao--perigo botao--curto"
-          disabled={vazio || situacao !== 'pronto'}
+          disabled={(vazio && !copiaAntes) || situacao !== 'pronto'}
           onClick={() => {
             setResultado(null)
             setAberto(true)

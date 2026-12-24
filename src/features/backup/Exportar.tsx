@@ -7,7 +7,7 @@ import { useAgora } from '../../lib/relogio.ts'
 
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000
 
-export function BotaoExportar({ principal = false }: { principal?: boolean }) {
+function BotaoExportar() {
   const { vazio, situacao } = useEstadoBanco()
   const [ocupado, setOcupado] = useState(false)
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -32,7 +32,7 @@ export function BotaoExportar({ principal = false }: { principal?: boolean }) {
     <>
       <button
         type="button"
-        className={principal ? 'botao botao--principal botao--curto' : 'botao botao--curto'}
+        className="botao botao--principal botao--curto"
         disabled={ocupado || vazio || situacao !== 'pronto'}
         onClick={() => void exportar()}
       >
@@ -66,7 +66,7 @@ export function Exportar() {
         <p className="aviso">Você ainda não exportou nenhum backup neste navegador.</p>
       )}
       {!vazio && atrasado && <p className="aviso">Faz mais de 7 dias que você não exporta um backup.</p>}
-      <BotaoExportar principal />
+      <BotaoExportar />
       <p className="apagado">
         Último backup: {ultimoBackup ? dataHora(ultimoBackup) : 'nenhum'}. O arquivo tem conteúdo da
         empresa: guarde em lugar seguro e não suba para o GitHub.

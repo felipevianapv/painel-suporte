@@ -9,6 +9,19 @@ export function nomeDoBackup(data: Date): string {
   return `backup-${formatoDia.format(data)}.json`
 }
 
+const formatoHora = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: FUSO_CUIABA,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+
+/** Nome do backup automático. Tem a hora para um não ficar no lugar do outro. */
+export function nomeDaCopia(data: Date): string {
+  const hora = formatoHora.format(data).replace(/\D/g, '')
+  return `backup-antes-de-importar-${formatoDia.format(data)}-${hora}.json`
+}
+
 /** Monta o arquivo de backup, com as fotos em texto (base64) dentro. */
 export async function montarBackup(dados: Dados, data: Date): Promise<Blob> {
   const { fotos, referencia, ...listas } = dados
