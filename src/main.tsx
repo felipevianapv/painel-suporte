@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
-import { recarregar } from './db/estado.ts'
+import { carregar } from './db/estado.ts'
 import { iniciarRota } from './lib/rota.ts'
 import './styles/tema.css'
 import './styles/layout.css'
@@ -13,7 +13,7 @@ import './styles/animacoes.css'
 iniciarRota()
 
 // Lê o que está guardado. A tela abre sem esperar e se atualiza quando chegar.
-void recarregar()
+void carregar()
 
 // Soltar um arquivo fora do lugar faria o navegador sair do painel para abri-lo.
 for (const evento of ['dragover', 'drop'] as const) {

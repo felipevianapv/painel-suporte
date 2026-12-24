@@ -1,5 +1,6 @@
 import { lerTudo } from '../../db/db.ts'
 import { baixar, montarBackup, nomeDaCopia } from '../../lib/backup.ts'
+import { enderecoAtual } from '../../lib/endereco.ts'
 
 export type Copia = { arquivo: Blob; nome: string }
 
@@ -8,7 +9,11 @@ export async function montarCopia(): Promise<Copia | null> {
   const dados = await lerTudo()
   if (Object.values(dados).every((lista) => lista.length === 0)) return null
   const agora = new Date()
-  return { arquivo: await montarBackup(dados, agora), nome: nomeDaCopia(agora) }
+  const endereco = enderecoAtual()
+  return {
+    arquivo: await montarBackup(dados, agora, endereco),
+    nome: nomeDaCopia(agora, endereco),
+  }
 }
 
 export function baixarCopia({ arquivo, nome }: Copia): void {

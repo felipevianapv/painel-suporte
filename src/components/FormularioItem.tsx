@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { explicarErro } from '../db/db.ts'
+import { useSegurarAtualizacao } from '../db/estado.ts'
 import { trechosSensiveis } from '../lib/detectarDadoSensivel.ts'
 import { devolverFoco, idDoCartao } from '../lib/foco.ts'
 import { AvisoDadoSensivel } from './AvisoDadoSensivel.tsx'
@@ -27,6 +28,7 @@ export function FormularioItem({
   aoCancelar,
   children,
 }: Props) {
+  useSegurarAtualizacao()
   const [tentou, setTentou] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, setGravando] = useState(false)

@@ -30,6 +30,8 @@ export type SituacaoSecao = 'ok' | 'vazia' | 'ausente' | 'formato'
 export type ArquivoLido = {
   tipo: TipoArquivo
   geradoEm: string
+  /** De qual endereço do painel o backup saiu. '' = o arquivo não diz. */
+  endereco: string
   dados: Dados
   /** O que não deu para aproveitar, em português simples. */
   problemas: string[]
@@ -186,13 +188,16 @@ function lerNos(valor: unknown): NoMotivo[] {
  */
 function listaDe<T>(
   valor: unknown,
-  avisar: Avisar,
+  { avisar, ehBackup }: Leitura,
   ler: (o: Objeto) => T,
   serve: (item: T) => boolean,
 ): T[] {
   if (valor === null) return []
   if (!Array.isArray(valor)) throw new ErroArquivo('não é uma lista')
-  const itens = objetos(valor).map(ler).filter(serve)
+  // Do backup volta tudo que estava no painel, até item sem o campo principal.
+  const itens = objetos(valor)
+    .map(ler)
+    .filter((item) => ehBackup || serve(item))
   if (valor.length > 0 && itens.length === 0) {
     throw new ErroArquivo('nenhum item está no formato esperado')
   }
@@ -200,10 +205,10 @@ function listaDe<T>(
   return itens
 }
 
-type Avisar = (ignorados: number) => void
+type Leitura = { ehBackup: boolean; avisar: (ignorados: number) => void }
 
 const LER_REFERENCIA: {
-  [K in ChaveReferencia]: (valor: unknown, avisar: Avisar) => Referencia[K]
+  [K in ChaveReferencia]: (valor: unknown, leitura: Leitura) => Referencia[K]
 } = {
   chamada: (valor) => {
     if (!ehObjeto(valor)) throw new ErroArquivo('fora do formato')
@@ -244,10 +249,10 @@ const LER_REFERENCIA: {
       regras: textos(valor.regras),
     }
   },
-  telas: (valor, avisar) =>
+  telas: (valor, leitura) =>
     listaDe(
       valor,
-      avisar,
+      leitura,
       (o) => ({
         codigo: texto(o.codigo),
         nome: texto(o.nome),
@@ -257,10 +262,10 @@ const LER_REFERENCIA: {
       (i) => i.codigo !== '' || i.nome !== '',
     ),
   telas_nao_mexer: texto,
-  funcoes: (valor, avisar) =>
+  funcoes: (valor, leitura) =>
     listaDe(
       valor,
-      avisar,
+      leitura,
       (o) => ({
         codigo: texto(o.codigo),
         nome: texto(o.nome),
@@ -269,10 +274,10 @@ const LER_REFERENCIA: {
       }),
       (i) => i.codigo !== '' || i.nome !== '',
     ),
-  pdv_codigos: (valor, avisar) =>
+  pdv_codigos: (valor, leitura) =>
     listaDe(
       valor,
-      avisar,
+      leitura,
       (o) => ({
         codigo: texto(o.codigo),
         funcao: texto(o.funcao),
@@ -280,20 +285,20 @@ const LER_REFERENCIA: {
       (i) => i.codigo !== '' || i.funcao !== '',
     ),
   pdv_observacoes: textos,
-  glossario: (valor, avisar) =>
+  glossario: (valor, leitura) =>
     listaDe(
       valor,
-      avisar,
+      leitura,
       (o) => ({
         termo: texto(o.termo),
         definicao: texto(o.definicao),
       }),
       (i) => i.termo !== '',
     ),
-  casos: (valor, avisar) =>
+  casos: (valor, leitura) =>
     listaDe(
       valor,
-      avisar,
+      leitura,
       (o) => ({
         ...(texto(o.id) && { id: texto(o.id) }),
         titulo: texto(o.titulo),
@@ -353,7 +358,7 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
       editadoEm: ehBackup && typeof o.editadoEm === 'string' ? data(o.editadoEm) : null,
       chaveArquivo: ehBackup && typeof o.chaveArquivo === 'string' ? o.chaveArquivo : null,
       origem: texto(o.origem) || (ehBackup ? 'Eu' : 'Arquivo'),
-      somenteLeitura: false,
+      somenteLeitura: ehBackup && o.somenteLeitura === true,
     }
   }
 
@@ -393,9 +398,10 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
     if (guardado === undefined) continue
     const registro = ehBackup && ehObjeto(guardado) ? guardado : { valor: guardado }
     try {
-      const valor = LER_REFERENCIA[chave](registro.valor, (ignorados) =>
-        problemas.push(ficaramDeFora(ignorados, `em "${chave}"`)),
-      )
+      const valor = LER_REFERENCIA[chave](registro.valor, {
+        ehBackup,
+        avisar: (ignorados) => problemas.push(ficaramDeFora(ignorados, `em "${chave}"`)),
+      })
       secoes[chave] = estaVazio(valor) ? 'vazia' : 'ok'
       if (estaVazio(valor)) continue
       dados.referencia.push({
@@ -431,6 +437,7 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
   return {
     tipo: ehBackup ? 'backup' : 'conteudo',
     geradoEm: texto(ehBackup ? json.exportado_em : json.gerado_em),
+    endereco: ehBackup && URL.canParse(texto(json.endereco)) ? texto(json.endereco) : '',
     dados,
     problemas,
     secoes,

@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
 import { explicarErro, guardarMeta, importar, lerTudo } from '../../db/db.ts'
 import { recarregar, useEstadoBanco } from '../../db/estado.ts'
+import { descreverEndereco, enderecoAtual } from '../../lib/endereco.ts'
 import { dataHora, plural } from '../../lib/formato.ts'
 import { devolverFoco } from '../../lib/foco.ts'
 import { type ArquivoLido, ErroArquivo, lerArquivo } from '../../lib/lerArquivo.ts'
 import type { ResumoMescla } from '../../lib/parear.ts'
 import { baixarCopia, montarCopia } from './copiaAutomatica.ts'
+import { contarDados, type Contagens, contarTela, secoesDiferentes } from './contagem.ts'
 import { pedirProtecao } from './protecao.ts'
 import { type LinhaPrevia, preverImportacao } from './preverImportacao.ts'
 import { Previa } from './Previa.tsx'
@@ -17,6 +19,8 @@ type Conferencia = {
   lido: ArquivoLido
   /** O que cada opção faria com o que existe agora. */
   previas: Record<Modo, LinhaPrevia[]>
+  /** O que havia aqui quando o resumo foi feito. */
+  aqui: Contagens
   /** Veio da cópia automática: só faz sentido substituir. */
   voltando: boolean
 }
@@ -42,7 +46,7 @@ export function Importar() {
         substituir: preverImportacao(atual, lido, 'substituir'),
       }
       const nome = voltando ? 'confirmando' : 'conferindo'
-      setFase({ nome, arquivo, lido, previas, voltando })
+      setFase({ nome, arquivo, lido, previas, aqui: contarDados(atual), voltando })
       devolverFoco(['importar-resumo'])
     } catch (erro) {
       const texto = erro instanceof ErroArquivo ? erro.message : 'Não consegui ler este arquivo.'
@@ -75,6 +79,9 @@ export function Importar() {
   }
 
   const { copiaAntes } = banco
+  const mudou =
+    (fase.nome === 'conferindo' || fase.nome === 'confirmando') &&
+    secoesDiferentes(fase.aqui, contarTela(banco)).length > 0
   const parado = fase.nome === 'inicio' || fase.nome === 'pronto' || fase.nome === 'erro'
 
   return (
@@ -118,8 +125,19 @@ export function Importar() {
       {(fase.nome === 'conferindo' || fase.nome === 'confirmando') && (
         <div id="importar-resumo" className="saida" tabIndex={-1}>
           <Resumo {...fase} modo={fase.nome === 'conferindo' ? 'mesclar' : 'substituir'} />
+          {mudou && (
+            <>
+              <p className="aviso aviso--erro" role="alert">
+                Os dados mudaram em outra aba do painel, e este resumo ficou velho. Feche e escolha o
+                arquivo de novo.
+              </p>
+              <button type="button" className="botao botao--curto" onClick={cancelar}>
+                Fechar
+              </button>
+            </>
+          )}
 
-          {fase.nome === 'conferindo' && temOQueImportar(fase.lido) && (
+          {!mudou && fase.nome === 'conferindo' && temOQueImportar(fase.lido) && (
             <>
               <p className="apagado">
                 <strong>Mesclar</strong> só junta: mantém tudo que você tem e acrescenta o que é novo.
@@ -152,13 +170,13 @@ export function Importar() {
               </div>
             </>
           )}
-          {fase.nome === 'conferindo' && !temOQueImportar(fase.lido) && (
+          {!mudou && fase.nome === 'conferindo' && !temOQueImportar(fase.lido) && (
             <button type="button" className="botao botao--curto" onClick={cancelar}>
               Fechar
             </button>
           )}
 
-          {fase.nome === 'confirmando' && (
+          {!mudou && fase.nome === 'confirmando' && (
             <>
               <p className="aviso aviso--erro">
                 {fase.voltando
@@ -225,15 +243,29 @@ function temOQueImportar({ secoes }: ArquivoLido): boolean {
 }
 
 function Resumo({ arquivo, lido, previas, modo }: Conferencia & { modo: Modo }) {
-  const { problemas, tipo, geradoEm } = lido
+  const { problemas, tipo, geradoEm, endereco } = lido
 
   return (
     <>
       <h3>{arquivo}</h3>
+      {tipo === 'backup' ? (
+        <p>
+          Backup feito em <strong>{geradoEm ? dataHora(geradoEm) : 'data desconhecida'}</strong>,{' '}
+          {endereco ? (
+            <>
+              no endereço <strong>{descreverEndereco(endereco)}</strong>
+            </>
+          ) : (
+            'mas o arquivo não diz em qual endereço (é de uma versão antiga do painel)'
+          )}
+          . Você está em <strong>{descreverEndereco(enderecoAtual())}</strong>.
+        </p>
+      ) : (
+        <p>Conteúdo inicial{geradoEm && `, gerado em ${dataHora(geradoEm)}`}.</p>
+      )}
       <p>
-        {tipo === 'backup' ? 'Backup do painel' : 'Conteúdo inicial'}
-        {geradoEm && `, gerado em ${dataHora(geradoEm)}`}. Nada foi gravado ainda. Se você{' '}
-        {modo === 'mesclar' ? 'mesclar' : 'continuar'}, acontece isto:
+        Nada foi gravado ainda. Se você {modo === 'mesclar' ? 'mesclar' : 'continuar'}, acontece
+        isto:
       </p>
       <Previa linhas={previas[modo]} />
       {!temOQueImportar(lido) && <p className="aviso">Nada que dê para importar.</p>}

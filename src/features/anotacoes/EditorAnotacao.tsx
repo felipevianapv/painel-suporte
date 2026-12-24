@@ -3,7 +3,7 @@ import { AvisoDadoSensivel } from '../../components/AvisoDadoSensivel.tsx'
 import { CampoTexto, Marcar } from '../../components/Campos.tsx'
 import { FotosDoItem } from '../../components/fotos/FotosDoItem.tsx'
 import { explicarErro } from '../../db/db.ts'
-import { guardarFoto, salvarItem } from '../../db/estado.ts'
+import { guardarFoto, salvarItem, useSegurarAtualizacao } from '../../db/estado.ts'
 import type { Anotacao } from '../../db/tipos.ts'
 import { trechosSensiveis } from '../../lib/detectarDadoSensivel.ts'
 import { separarTags } from '../../lib/formato.ts'
@@ -44,6 +44,7 @@ type Props = {
 }
 
 export function EditorAnotacao({ anotacao, jaExiste, rascunho, aoFechar }: Props) {
+  useSegurarAtualizacao()
   const [campos, setCampos] = useState(rascunho ?? camposDe(anotacao))
   const [situacao, setSituacao] = useState<Situacao>('parado')
   const [erro, setErro] = useState('')

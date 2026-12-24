@@ -1,13 +1,10 @@
 import type { Dados } from '../db/tipos.ts'
+import { lugarDe } from './endereco.ts'
 import { FORMATO_BACKUP, VERSAO_ARQUIVO } from './lerArquivo.ts'
 import { imagemParaTexto } from './imagemTexto.ts'
 import { FUSO_CUIABA } from './relogio.ts'
 
 const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_CUIABA })
-
-export function nomeDoBackup(data: Date): string {
-  return `backup-${formatoDia.format(data)}.json`
-}
 
 const formatoHora = new Intl.DateTimeFormat('pt-BR', {
   timeZone: FUSO_CUIABA,
@@ -16,14 +13,21 @@ const formatoHora = new Intl.DateTimeFormat('pt-BR', {
   second: '2-digit',
 })
 
-/** Nome do backup automático. Tem a hora para um não ficar no lugar do outro. */
-export function nomeDaCopia(data: Date): string {
-  const hora = formatoHora.format(data).replace(/\D/g, '')
-  return `backup-antes-de-importar-${formatoDia.format(data)}-${hora}.json`
+const horaDe = (data: Date) => formatoHora.format(data).replace(/\D/g, '')
+
+/** "backup-site-2026-12-23-2113.json": de onde veio, dia e hora. */
+export function nomeDoBackup(data: Date, endereco: string): string {
+  const hora = horaDe(data).slice(0, 4)
+  return `backup-${lugarDe(endereco)}-${formatoDia.format(data)}-${hora}.json`
+}
+
+/** O automático tem também os segundos, para um não ficar no lugar do outro. */
+export function nomeDaCopia(data: Date, endereco: string): string {
+  return `backup-${lugarDe(endereco)}-antes-de-importar-${formatoDia.format(data)}-${horaDe(data)}.json`
 }
 
 /** Monta o arquivo de backup, com as fotos em texto (base64) dentro. */
-export async function montarBackup(dados: Dados, data: Date): Promise<Blob> {
+export async function montarBackup(dados: Dados, data: Date, endereco: string): Promise<Blob> {
   const { fotos, referencia, ...listas } = dados
   const fotosEmTexto = await Promise.all(
     fotos.map(async (foto) => ({ ...foto, imagem: await imagemParaTexto(foto.imagem) })),
@@ -32,6 +36,7 @@ export async function montarBackup(dados: Dados, data: Date): Promise<Blob> {
     formato: FORMATO_BACKUP,
     versao: VERSAO_ARQUIVO,
     exportado_em: data.toISOString(),
+    endereco,
     aviso: 'Contém conteúdo da empresa e anotações pessoais. Não publicar nem subir para o GitHub.',
     dados: {
       ...listas,

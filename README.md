@@ -44,7 +44,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 
 Antes de gravar, o painel guarda sozinho uma cópia do que existia: uma no
 navegador (**Backup > Conferir a cópia** volta como estava) e outra nos
-downloads (`backup-antes-de-importar-...json`). Só a última cópia fica no
+downloads (`backup-site-antes-de-importar-...json`). Só a última cópia fica no
 navegador.
 
 ## Onde ficam os dados
@@ -52,7 +52,12 @@ navegador.
 Os dados ficam só no navegador e no computador em que você usa o app. Trocar de
 navegador, trocar de computador ou limpar os dados do site faz o app abrir vazio.
 O jeito de levar os dados de um lugar para outro é o backup: **Backup > Exportar
-tudo** baixa um `backup-AAAA-MM-DD.json`, que a outra máquina importa.
+tudo** baixa um arquivo que a outra máquina importa. O nome diz de onde ele saiu,
+o dia e a hora: `backup-site-2026-12-23-2113.json` ou `backup-localhost-...`.
+
+Antes de gerar, o painel mostra quantos itens há em cada parte. Depois, lê o
+arquivo de volta e compara: se algo não bater, avisa em vermelho e não baixa.
+Com o painel aberto em duas abas, uma se atualiza quando a outra muda os dados.
 
 - **Mesclar** só junta: mantém tudo que já existe e acrescenta o que é novo. Se o
   mesmo item estiver nos dois, fica o daqui, mesmo que o arquivo traga uma versão

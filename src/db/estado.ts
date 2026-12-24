@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { definirConteudo } from '../lib/conteudo.ts'
 import {
   adicionarFoto,
@@ -116,8 +116,8 @@ function emOrdem(listas: Listas): Listas {
 
 let leituraAtual = 0
 
-/** Relê o banco. Chamar ao abrir o app e depois de qualquer mudança. */
-export async function recarregar(): Promise<void> {
+/** Relê o banco, sem avisar ninguém. É o que o app chama ao abrir. */
+export async function carregar(): Promise<void> {
   const estaLeitura = ++leituraAtual
   try {
     const [
@@ -180,6 +180,40 @@ export async function recarregar(): Promise<void> {
   } catch (erro) {
     publicar({ ...atual, situacao: 'erro', erro: explicarErro(erro) })
   }
+}
+
+/* ---------- Outras abas do painel ---------- */
+
+// Cada aba tem a própria cópia em memória. Este canal, que só existe dentro do
+// navegador, avisa as outras abas do mesmo endereço para lerem o banco de novo.
+const canal = new BroadcastChannel('painel-suporte')
+let formulariosAbertos = 0
+let atrasada = false
+
+canal.onmessage = () => {
+  // Com um formulário aberto, espera: reler agora poderia fechar o formulário e
+  // perder o que está sendo digitado.
+  if (formulariosAbertos > 0) atrasada = true
+  else void carregar()
+}
+
+/** Relê o banco e avisa as outras abas. Chamar depois de qualquer mudança. */
+export async function recarregar(): Promise<void> {
+  canal.postMessage('mudou')
+  await carregar()
+}
+
+/** Todo formulário de edição usa: segura a atualização até ele fechar. */
+export function useSegurarAtualizacao(): void {
+  useEffect(() => {
+    formulariosAbertos++
+    return () => {
+      formulariosAbertos--
+      if (formulariosAbertos > 0 || !atrasada) return
+      atrasada = false
+      void carregar()
+    }
+  }, [])
 }
 
 export async function salvarItem<N extends NomeLista>(lista: N, item: RegistroDe<N>): Promise<void> {
