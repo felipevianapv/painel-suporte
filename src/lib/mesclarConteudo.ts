@@ -15,6 +15,7 @@ import {
 } from '../db/tipos.ts'
 import { contarReferencia, juntarReferencia } from './mesclarReferencia.ts'
 import { parear, type Passo, porChave, type ResumoMescla, resumoZerado } from './parear.ts'
+import { mesclarPreferencias, soExistentes } from './preferencias.ts'
 import { normalizarTitulo } from './texto.ts'
 
 // O "título" de cada tipo. Rejeições e mensagens usam dois campos porque o
@@ -159,10 +160,33 @@ export function mesclarConteudo(
   }
   dados.referencia = [...referencia.values()]
 
+  // Os favoritos do arquivo passam a apontar para os ids daqui, como as fotos.
+  const idsDaCola = new Set(dados.cola.map((item) => item.id))
+  const preferencias = novo.preferencias && {
+    ...novo.preferencias,
+    favoritos: novo.preferencias.favoritos.map((id) => trocas.get('cola')?.get(id) ?? id),
+  }
+  dados.preferencias = mesclarPreferencias(
+    atual.preferencias,
+    preferencias && soExistentes(preferencias, idsDaCola),
+    porSecao,
+  )
+
   return { dados, porSecao }
 }
 
-/** Para "Substituir tudo": usa só o arquivo, dando id a quem não tem. */
+/** Só o que está no arquivo, dando id a quem não tem. */
 export function completarIds(dados: Dados): Dados {
   return mesclarConteudo(dadosVazios(), dados).dados
+}
+
+/**
+ * "Substituir tudo": fica só o arquivo. Se ele é de antes dos favoritos e dos
+ * grupos, os daqui continuam, menos os de itens que saíram.
+ */
+export function substituirTudo(atual: Dados, arquivo: Dados): Dados {
+  const dados = completarIds(arquivo)
+  if (dados.preferencias || !atual.preferencias) return dados
+  const idsDaCola = new Set(dados.cola.map((item) => item.id))
+  return { ...dados, preferencias: soExistentes(atual.preferencias, idsDaCola) }
 }

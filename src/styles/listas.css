@@ -387,3 +387,119 @@ h4 {
 .salvo {
   color: var(--verde);
 }
+
+/* Cola: busca grande, listas compactas, estrela e Organizar grupos */
+.busca-grande input {
+  min-height: 56px;
+  font-size: 1.125rem;
+  border-color: var(--azul-claro);
+}
+
+.secao-cola,
+.lista-cola {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.lista-cola {
+  gap: 8px;
+}
+
+.secao-cola > .apagado:empty {
+  position: absolute;
+}
+
+.com-acoes {
+  position: relative;
+}
+
+/* Os botões ficam por cima do cartão, então ele não pode subir sozinho. */
+.com-acoes > .cartao:hover {
+  transform: none;
+}
+
+.com-acoes .item__resumo {
+  min-height: 52px;
+  padding-block: 8px;
+  padding-right: 190px;
+}
+
+.com-acoes__botoes {
+  position: absolute;
+  top: 4px;
+  right: 48px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Aberto, o cartão já tem o botão de copiar junto dos passos. */
+.item[open] + .com-acoes__botoes .com-acoes__copiar {
+  display: none;
+}
+
+.estrela {
+  display: grid;
+  place-items: center;
+  width: var(--altura-clique);
+  height: var(--altura-clique);
+  padding: 0;
+  color: var(--dourado);
+  background: none;
+  border: 0;
+  border-radius: var(--raio);
+}
+
+.estrela:hover {
+  background: var(--fundo-campo);
+}
+
+.estrela[aria-pressed='true'] .icone {
+  fill: currentColor;
+}
+
+.organizar {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.organizar li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  align-items: center;
+  gap: 4px 16px;
+  overflow-wrap: anywhere;
+}
+
+.organizar select {
+  width: 100%;
+  min-height: var(--altura-clique);
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo-campo);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+}
+
+@media (max-width: 800px) {
+  .com-acoes__copiar {
+    display: none;
+  }
+
+  .com-acoes .item__resumo {
+    padding-right: 88px;
+  }
+
+  .com-acoes__botoes {
+    right: 38px;
+  }
+
+  .organizar li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

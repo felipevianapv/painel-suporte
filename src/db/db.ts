@@ -1,6 +1,8 @@
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb'
-import { completarIds, mesclarConteudo } from '../lib/mesclarConteudo.ts'
+import { mesclarConteudo, substituirTudo } from '../lib/mesclarConteudo.ts'
 import type { ResumoMescla } from '../lib/parear.ts'
+import { soExistentes } from '../lib/preferencias.ts'
+import { apagarPreferencias, guardarPreferencias, lerPreferencias } from './preferencias.ts'
 import {
   type Base,
   type Dados,
@@ -228,6 +230,10 @@ async function lerDaTransacao<Modo extends IDBTransactionMode>(
   await Promise.all(NOMES_LISTAS.map((lista) => preencher(lista)))
   dados.fotos = await tx.objectStore('fotos').getAll()
   dados.referencia = (await tx.objectStore('meta').getAll()).filter(ehReferencia)
+  dados.preferencias = soExistentes(
+    lerPreferencias(),
+    new Set(dados.cola.map((item) => item.id)),
+  )
   return dados
 }
 
@@ -241,8 +247,7 @@ export async function lerTudo(): Promise<Dados> {
 
 /**
  * Grava um arquivo já conferido e devolve o que a mescla fez em cada parte.
- * Ler, mesclar e gravar acontecem em uma
- * transação só: se faltar espaço ou der erro, tudo continua como estava.
+ * Ler, mesclar e gravar acontecem em uma transação só: se faltar espaço ou der erro, tudo continua como estava.
  * A `copia` é o backup de antes: ou entra junto com a importação, ou nada entra.
  */
 export async function importar(
@@ -264,7 +269,7 @@ export async function importar(
       dados = mescla.dados
       resumos = Object.values(mescla.porSecao)
     } else {
-      dados = completarIds(novo)
+      dados = substituirTudo({ ...dadosVazios(), preferencias: lerPreferencias() }, novo)
       for (const lista of NOMES_LISTAS) tarefas.push(tx.objectStore(lista).clear())
       tarefas.push(tx.objectStore('fotos').clear())
       for (const id of await tx.objectStore('meta').getAllKeys()) {
@@ -280,6 +285,8 @@ export async function importar(
     if (copia) tarefas.push(tx.objectStore('meta').put(registroMeta('copiaAntes', copia)))
 
     await Promise.all([...tarefas, tx.done])
+    // Só depois que o banco aceitou tudo.
+    if (dados.preferencias) guardarPreferencias(dados.preferencias)
     return resumos
   } catch (erro) {
     void Promise.allSettled(tarefas)
@@ -296,4 +303,5 @@ export async function importar(
 export async function apagarTudo(): Promise<void> {
   const tx = (await abrir()).transaction(TODOS_OS_STORES, 'readwrite')
   await Promise.all([...TODOS_OS_STORES.map((store) => tx.objectStore(store).clear()), tx.done])
+  apagarPreferencias()
 }

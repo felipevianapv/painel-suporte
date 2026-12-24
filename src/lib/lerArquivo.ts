@@ -16,6 +16,7 @@ import { textoParaImagem } from './imagemTexto.ts'
 import type { Horarios, NoMotivo } from './conteudo.ts'
 import { chaveDoItem } from './mesclarConteudo.ts'
 import { estaVazio } from './mesclarReferencia.ts'
+import { lerPreferenciasDe, soExistentes } from './preferencias.ts'
 import { FORMULARIO_VAZIO, type FormularioChamada } from './montarChamada.ts'
 
 export const FORMATO_CONTEUDO = 'painel-suporte-conteudo'
@@ -432,6 +433,20 @@ export function lerArquivo(conteudo: string, agora: string): ArquivoLido {
     if (dados.fotos.length > 0) secoes.fotos = 'ok'
     else if (ignoradas > 0) secoes.fotos = 'formato'
     else if (raiz.fotos !== undefined) secoes.fotos = 'vazia'
+
+    // Parte opcional: backups antigos não têm.
+    if (raiz.preferencias !== undefined) {
+      const lidas = lerPreferenciasDe(raiz.preferencias)
+      if (lidas) {
+        dados.preferencias = soExistentes(lidas, new Set(dados.cola.map((item) => item.id)))
+        const { favoritos, grupos } = dados.preferencias
+        secoes.favoritos = favoritos.length > 0 ? 'ok' : 'vazia'
+        secoes.grupos = Object.keys(grupos).length > 0 ? 'ok' : 'vazia'
+      } else {
+        secoes.favoritos = secoes.grupos = 'formato'
+        problemas.push('"favoritos e grupos": fora do formato. Esta parte foi ignorada.')
+      }
+    }
   }
 
   return {

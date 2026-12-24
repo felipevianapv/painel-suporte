@@ -140,8 +140,24 @@ export const NOMES_LISTAS: readonly NomeLista[] = [
   'chamadasModelos',
 ]
 
+/** Os grupos grandes da Cola. "sem" = nenhum serviu. */
+export type Grupo = 'atendimento' | 'rotinas' | 'estudar' | 'sem'
+
+/** Escolhas de organização da Cola. Guardadas à parte, sem mexer nos itens. */
+export type Preferencias = {
+  /** Ids dos itens com estrela. */
+  favoritos: string[]
+  /** Só as categorias que eu corrigi: { nome da categoria: grupo }. */
+  grupos: Record<string, Grupo>
+}
+
 /** O que entra em uma importação ou backup. */
-export type Dados = Listas & { fotos: Foto[]; referencia: RegistroReferencia[] }
+export type Dados = Listas & {
+  fotos: Foto[]
+  referencia: RegistroReferencia[]
+  /** null = o arquivo não tem esta parte (conteúdo inicial ou backup antigo). */
+  preferencias: Preferencias | null
+}
 
 /** Cada parte de um arquivo, na ordem em que a tela de importação mostra. */
 export const SECOES = [
@@ -162,7 +178,9 @@ export const SECOES = [
   'anotacoes',
   'chamadasModelos',
   'fotos',
-] as const satisfies readonly (NomeLista | ChaveReferencia | 'fotos')[]
+  'favoritos',
+  'grupos',
+] as const satisfies readonly (NomeLista | ChaveReferencia | 'fotos' | keyof Preferencias)[]
 export type Secao = (typeof SECOES)[number]
 
 export function dadosVazios(): Dados {
@@ -176,5 +194,6 @@ export function dadosVazios(): Dados {
     chamadasModelos: [],
     fotos: [],
     referencia: [],
+    preferencias: null,
   }
 }

@@ -4,11 +4,13 @@ import {
   type Dados,
   type NomeLista,
   NOMES_LISTAS,
+  type Preferencias,
   type Referencia,
   type Secao,
   SECOES,
 } from '../../db/tipos.ts'
 import { contarReferencia } from '../../lib/mesclarReferencia.ts'
+import { soExistentes } from '../../lib/preferencias.ts'
 
 // Conta cada parte do painel sempre do mesmo jeito: na tela, no banco e no arquivo.
 
@@ -30,6 +32,8 @@ export const NOMES: Record<Secao, string> = {
   anotacoes: 'Anotações',
   chamadasModelos: 'Modelos de chamada',
   fotos: 'Fotos',
+  favoritos: 'Favoritos da Cola',
+  grupos: 'Categorias que eu organizei',
 }
 
 export type Contagens = Record<Secao, number>
@@ -42,6 +46,7 @@ function contar(
   listas: Record<NomeLista, number>,
   fotos: number,
   referencia: Partial<Referencia>,
+  preferencias: Preferencias | null,
 ): Contagens {
   function parte<K extends ChaveReferencia>(chave: K): number {
     const valor = referencia[chave]
@@ -49,6 +54,8 @@ function contar(
   }
   const quantos = (secao: Secao) => {
     if (secao === 'fotos') return fotos
+    if (secao === 'favoritos') return preferencias?.favoritos.length ?? 0
+    if (secao === 'grupos') return Object.keys(preferencias?.grupos ?? {}).length
     return ehLista(secao) ? listas[secao] : parte(secao)
   }
   return Object.fromEntries(SECOES.map((secao) => [secao, quantos(secao)])) as Contagens
@@ -63,12 +70,19 @@ export function contarDados(dados: Dados): Contagens {
     >,
     dados.fotos.length,
     Object.fromEntries(dados.referencia.map(({ id, valor }) => [id, valor])),
+    dados.preferencias,
   )
 }
 
 /** O que a tela está mostrando. */
-export function contarTela({ contagens, fotos, referencia }: EstadoBanco): Contagens {
-  return contar(contagens, fotos, referencia)
+export function contarTela(banco: EstadoBanco, preferencias: Preferencias): Contagens {
+  const idsDaCola = new Set(banco.listas.cola.map((item) => item.id))
+  return contar(
+    banco.contagens,
+    banco.fotos,
+    banco.referencia,
+    soExistentes(preferencias, idsDaCola),
+  )
 }
 
 export function secoesDiferentes(a: Contagens, b: Contagens): Secao[] {

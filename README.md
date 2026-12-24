@@ -73,9 +73,12 @@ Com o painel aberto em duas abas, uma se atualiza quando a outra muda os dados.
 - **Início:** situação do atendimento, busca em todas as abas, atalhos com
   contagem e as regras da chamada.
 - **Links:** endereços por grupo. As setas mudam a ordem dentro do grupo.
-- **Cola Sol.NET:** passo a passo por categoria, com a Referência rápida (telas,
-  funções, códigos do PDV e glossário) no topo. Manuais grandes (mais de 10
-  passos ou texto muito longo) só aparecem na busca ou em **Mostrar manuais**.
+- **Cola Sol.NET:** abre com os favoritos (estrela) e os últimos usados. A busca
+  procura em tudo e mostra primeiro quem tem a palavra no título ou na tela. Os
+  itens ficam em três grupos: Atendimento, Rotinas e Estudar (com todos os
+  manuais grandes). **Organizar grupos** corrige o palpite do painel sem mudar os
+  itens; o que não encaixou fica em "Sem grupo". Favoritos e grupos vão no
+  backup; os recentes, não.
 - **Rejeições fiscais:** erros de nota, mensagens do sistema e casos reais.
 - **Gerador de chamada:** monta os textos e guarda modelos.
 - **Mensagens WhatsApp:** `{nome}` ou `{hora}` no texto viram campos para

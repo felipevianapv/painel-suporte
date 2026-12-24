@@ -1,7 +1,7 @@
 import { type Dados, type Secao, SECOES } from '../../db/tipos.ts'
 import { plural } from '../../lib/formato.ts'
 import type { ArquivoLido, SituacaoSecao } from '../../lib/lerArquivo.ts'
-import { completarIds, mesclarConteudo } from '../../lib/mesclarConteudo.ts'
+import { mesclarConteudo, substituirTudo } from '../../lib/mesclarConteudo.ts'
 import type { ResumoMescla } from '../../lib/parear.ts'
 import { contarDados, NOMES } from './contagem.ts'
 
@@ -27,6 +27,8 @@ const OPCIONAIS: readonly Secao[] = [
   'anotacoes',
   'chamadasModelos',
   'fotos',
+  'favoritos',
+  'grupos',
 ]
 
 const IGNORADA: Record<Exclude<SituacaoSecao, 'ok'>, string> = {
@@ -53,7 +55,7 @@ export function preverImportacao(
   modo: 'mesclar' | 'substituir',
 ): LinhaPrevia[] {
   const mescla = mesclarConteudo(atual, arquivo)
-  const futuro = modo === 'mesclar' ? mescla.dados : completarIds(arquivo)
+  const futuro = modo === 'mesclar' ? mescla.dados : substituirTudo(atual, arquivo)
   const [contaAtual, contaArquivo, contaFutura] = [atual, arquivo, futuro].map(contarDados)
 
   function aoMesclar(secao: Secao): Omit<LinhaPrevia, 'secao' | 'nome'> {
@@ -79,14 +81,18 @@ export function preverImportacao(
     const [tenho, traz] = [contaAtual[secao], contaArquivo[secao]]
     // Some daqui tudo que não está no arquivo. O que está nos dois só é trocado.
     const { iguais, diferentes } = mescla.porSecao[secao]
-    const apagados = tenho - iguais - diferentes.length
     const situacao = secoes[secao]
+    // Um backup de antes dos favoritos não apaga os daqui: veja substituirTudo.
+    const ficam = (secao === 'favoritos' || secao === 'grupos') && !arquivo.preferencias
+    const apagados = ficam ? tenho - contaFutura[secao] : tenho - iguais - diferentes.length
     const partes = [
       apagados > 0 && plural(apagados, 'item daqui será apagado', 'itens daqui serão apagados'),
       diferentes.length > 0 &&
         plural(diferentes.length, 'troca de texto', 'trocam de texto') + ' pela versão do arquivo',
       situacao === 'ok' ? 'fica só o que está no arquivo' : tenho === 0 && IGNORADA[situacao],
-      situacao !== 'ok' && tenho > 0 && 'o arquivo não traz nada aqui',
+      situacao !== 'ok' &&
+        tenho > 0 &&
+        (ficam ? 'o arquivo não tem esta parte, ficam os daqui' : 'o arquivo não traz nada aqui'),
     ].filter(Boolean)
     return {
       numeros: `Já tenho ${tenho}, o arquivo traz ${traz}`,

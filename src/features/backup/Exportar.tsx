@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { explicarErro, guardarMeta, lerTudo } from '../../db/db.ts'
 import { recarregar, useEstadoBanco } from '../../db/estado.ts'
+import { usePreferencias } from '../../db/preferencias.ts'
 import { type Dados, SECOES } from '../../db/tipos.ts'
 import { baixar, montarBackup, nomeDoBackup } from '../../lib/backup.ts'
 import { descreverEndereco, enderecoAtual } from '../../lib/endereco.ts'
@@ -32,6 +33,7 @@ type Fase =
 
 export function Exportar() {
   const banco = useEstadoBanco()
+  const preferencias = usePreferencias()
   const { ultimoBackup, vazio, situacao } = banco
   const [fase, setFase] = useState<Fase>({ nome: 'inicio' })
   const agora = useAgora()
@@ -84,7 +86,7 @@ export function Exportar() {
   }
 
   // Compara o resumo com a tela o tempo todo: outra aba pode mudar os dados.
-  const mudaram = fase.nome === 'resumo' ? secoesDiferentes(fase.noPainel, contarTela(banco)) : []
+  const mudaram = fase.nome === 'resumo' ? secoesDiferentes(fase.noPainel, contarTela(banco, preferencias)) : []
 
   return (
     <section className="cartao" aria-labelledby="exportar-titulo">

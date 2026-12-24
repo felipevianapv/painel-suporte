@@ -3,7 +3,7 @@ import { type Base, type Dados, dadosVazios, NOMES_LISTAS, SECOES } from '../db/
 import { contarDados, secoesDiferentes } from '../features/backup/contagem.ts'
 import { montarBackup, nomeDaCopia, nomeDoBackup } from './backup.ts'
 import { type ArquivoLido, lerArquivo } from './lerArquivo.ts'
-import { completarIds, mesclarConteudo } from './mesclarConteudo.ts'
+import { mesclarConteudo, substituirTudo } from './mesclarConteudo.ts'
 import { FORMULARIO_VAZIO } from './montarChamada.ts'
 
 // Exporta milhares de itens falsos, importa em um painel vazio e compara tudo.
@@ -72,6 +72,11 @@ function painelCheio(): Dados {
       donoId: `c${i + 1}`,
       imagem: new Blob([Uint8Array.from(varios(5000, (j) => (i * 31 + j * 7) % 256))], { type: 'image/jpeg' }),
     })),
+    preferencias: {
+      // c7 tem id estranho de propósito (veja base).
+      favoritos: ['c/ç 7', ...varios(300, (i) => `c${i * 7 + 1}`)],
+      grupos: { 'Grupo 1': 'estudar', 'Grupo 2': 'sem', 'Categoria "ç" 😀': 'rotinas', __proto__x: 'atendimento' },
+    },
     referencia: [
       // O último não tem código nem nome: do backup, volta mesmo assim.
       { id: 'telas', valor: varios(3000, (i) => ({ codigo: i < 2999 ? String(i) : '', nome: '', tipo: 't', obs: '' })), ...carimbos },
@@ -141,7 +146,7 @@ describe('exportar tudo e importar em um painel vazio', () => {
 
   test.each([
     ['Mesclar', () => mesclarConteudo(dadosVazios(), lido.dados).dados],
-    ['Substituir tudo', () => completarIds(lido.dados)],
+    ['Substituir tudo', () => substituirTudo(dadosVazios(), lido.dados)],
   ])('%s: item por item igual ao original', async (_nome, importar) => {
     const painelNovo = importar()
     for (const lista of NOMES_LISTAS) expect(painelNovo[lista]).toEqual(original[lista])
@@ -151,6 +156,7 @@ describe('exportar tudo e importar em um painel vazio', () => {
     const semImagem = ({ fotos }: Dados) => fotos.map((foto) => ({ ...foto, imagem: null }))
     expect(semImagem(painelNovo)).toEqual(semImagem(original))
     expect(await bytes(painelNovo)).toEqual(await bytes(original))
+    expect(painelNovo.preferencias).toEqual(original.preferencias)
   })
 
   test('a conferência percebe um único item faltando', () => {
@@ -158,6 +164,11 @@ describe('exportar tudo e importar em um painel vazio', () => {
       const faltando = { ...original, [lista]: original[lista].slice(1) }
       expect(secoesDiferentes(contarDados(original), contarDados(faltando))).toEqual([lista])
     }
+    const { favoritos = [], grupos = {} } = original.preferencias ?? {}
+    const semUm = { ...original, preferencias: { favoritos: favoritos.slice(1), grupos } }
+    expect(secoesDiferentes(contarDados(original), contarDados(semUm))).toEqual(['favoritos'])
+    const semGrupos = { ...original, preferencias: { favoritos, grupos: {} } }
+    expect(secoesDiferentes(contarDados(original), contarDados(semGrupos))).toEqual(['grupos'])
   })
 })
 

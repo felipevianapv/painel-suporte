@@ -6,7 +6,7 @@ const MAXIMO_DE_PASSOS = 10
 /** Letras somando passos e cuidados: mais ou menos uma página. */
 const MAXIMO_DE_LETRAS = 1500
 
-/** Manual grande sai da lista e aparece só na busca ou em "Mostrar manuais". */
+/** Manual grande vai sempre para o grupo Estudar. */
 export function ehManualGrande({ passos, cuidados }: ItemCola): boolean {
   const letras = passos.reduce((soma, passo) => soma + passo.length, cuidados.length)
   return passos.length > MAXIMO_DE_PASSOS || letras > MAXIMO_DE_LETRAS

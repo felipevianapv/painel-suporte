@@ -10,6 +10,9 @@ type CartaoProps = {
   selos?: ReactNode
   /** Veio da busca global: abre e rola até ele. */
   destacado?: boolean
+  aoAbrir?: () => void
+  /** Botões que funcionam com o cartão fechado. Deixa o cartão mais baixo. */
+  acoes?: ReactNode
   children: ReactNode
 }
 
@@ -19,15 +22,18 @@ export function CartaoItem({
   titulo,
   selos,
   destacado = false,
+  aoAbrir,
+  acoes,
   children,
 }: CartaoProps) {
   const ref = useDestaque<HTMLDetailsElement>(destacado)
 
-  return (
+  const cartao = (
     <details
       ref={ref}
       id={idDoCartao(id)}
       className={`cartao item ${destacado ? 'item--destacado' : ''}`}
+      onToggle={(e) => e.currentTarget.open && aoAbrir?.()}
     >
       <summary className="item__resumo">
         <h3>{titulo}</h3>
@@ -35,6 +41,16 @@ export function CartaoItem({
       </summary>
       <div className="item__corpo">{children}</div>
     </details>
+  )
+  if (!acoes) return cartao
+
+  // Ao lado do cartão, e não dentro do título: um botão dentro de outro
+  // confunde o teclado e o leitor de tela.
+  return (
+    <div className="com-acoes">
+      {cartao}
+      <div className="com-acoes__botoes">{acoes}</div>
+    </div>
   )
 }
 
@@ -60,7 +76,7 @@ export function AcoesItem({ oQue, aoEditar, aoExcluir, extra }: AcoesProps) {
   /** Mostra o erro aqui mesmo se a gravação falhar. */
   async function tentar(acao: () => Promise<void>) {
     // Se o cartão sumir ou mudar de lugar, o teclado continua por perto.
-    const cartao = ref.current?.closest('.item, .modelo')
+    const cartao = ref.current?.closest('.com-acoes') ?? ref.current?.closest('.item, .modelo')
     const vizinho = cartao?.nextElementSibling ?? cartao?.previousElementSibling
     setErro(null)
     setConfirmando(false)

@@ -14,6 +14,7 @@ import {
   salvar,
   salvarComFotos,
 } from './db.ts'
+import { esquecerItem } from './preferencias.ts'
 import {
   type DonoFoto,
   type Link,
@@ -243,6 +244,7 @@ export async function apagarFoto(id: string): Promise<void> {
 
 export async function excluirItem(lista: NomeLista, id: string): Promise<void> {
   await excluir(lista, id)
+  if (lista === 'cola') esquecerItem(id)
   await recarregar()
 }
 

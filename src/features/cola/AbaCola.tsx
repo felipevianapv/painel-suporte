@@ -1,127 +1,110 @@
-import { useState } from 'react'
-import { AvisoFiscal } from '../../components/AvisoFiscal.tsx'
-import { BotaoCopiar } from '../../components/BotaoCopiar.tsx'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { CampoBusca, Chips, Marcar } from '../../components/Campos.tsx'
-import { AcoesItem, CartaoItem, Selo } from '../../components/CartaoItem.tsx'
 import { NadaEncontrado, TelaVazia } from '../../components/TelaVazia.tsx'
-import { FotosDoItem } from '../../components/fotos/FotosDoItem.tsx'
-import { SeloFotos } from '../../components/fotos/SeloFotos.tsx'
-import { excluirItem, useEstadoBanco } from '../../db/estado.ts'
-import type { ItemCola } from '../../db/tipos.ts'
-import { buscaNormalizada } from '../../lib/buscaNormalizada.ts'
+import { useEstadoBanco } from '../../db/estado.ts'
+import { usePreferencias } from '../../db/preferencias.ts'
+import type { Grupo } from '../../db/tipos.ts'
+import { devolverFoco } from '../../lib/foco.ts'
 import { plural } from '../../lib/formato.ts'
+import { buscarPorImportancia, prepararBusca } from './buscaCola.ts'
+import { ListaCola } from './CartaoCola.tsx'
 import { FormularioCola } from './FormularioCola.tsx'
-import { type Categoria, ehManualGrande, separarCategorias } from './organizar.ts'
+import { GrupoCola } from './GrupoCola.tsx'
+import { categoriaDe, grupoDoItem, GRUPOS, NOME_DO_GRUPO } from './grupos.ts'
+import { InicioCola } from './InicioCola.tsx'
+import { OrganizarGrupos } from './OrganizarGrupos.tsx'
 import { ReferenciaRapida } from './ReferenciaRapida.tsx'
 
-const TODAS = ''
-/** Com um caractere que ninguém digita, para não bater com uma categoria sua. */
-const OUTRAS = '\u0000outras'
-const SEM_CATEGORIA = 'Sem categoria'
-const categoriaDe = (item: ItemCola) => item.categoria || SEM_CATEGORIA
-const emChip = ({ nome, quantos }: Categoria) => ({ valor: nome, rotulo: nome, quantos })
+type Vista = 'inicio' | Grupo | 'todos'
 
 export function AbaCola({ itemAberto }: { itemAberto: string | null }) {
-  const { listas } = useEstadoBanco()
+  const banco = useEstadoBanco()
+  const itens = banco.listas.cola
+  const { grupos } = usePreferencias()
+  const [vista, setVista] = useState<Vista>('inicio')
   const [busca, setBusca] = useState('')
-  const [categoria, setCategoria] = useState(TODAS)
   const [soFiscais, setSoFiscais] = useState(false)
-  const [comManuais, setComManuais] = useState(false)
+  const [organizando, setOrganizando] = useState(false)
   /** 'novo', o id de quem está sendo editado, ou null. */
   const [editando, setEditando] = useState<string | null>(null)
 
-  const itens = listas.cola
-  const { maiores, outras } = separarCategorias(itens.map(categoriaDe))
-  const nomesDasOutras = outras.map(({ nome }) => nome)
-  const categorias = [...maiores.map(({ nome }) => nome), ...nomesDasOutras].sort((a, b) =>
-    a.localeCompare(b, 'pt-BR'),
-  )
-  // Se a última da categoria foi excluída, o filtro volta para "Todas".
-  const existe = categoria === OUTRAS ? outras.length > 0 : categorias.includes(categoria)
-  const filtro = existe ? categoria : TODAS
-  const nasOutras = filtro === OUTRAS || nomesDasOutras.includes(filtro)
-
-  function passaNoFiltro(item: ItemCola): boolean {
-    if (soFiscais && !item.fiscal) return false
-    if (filtro === TODAS) return true
-    const nome = categoriaDe(item)
-    return filtro === OUTRAS ? nomesDasOutras.includes(nome) : nome === filtro
+  // O endereço mandou abrir outro item: volta para a tela que mostra ele.
+  const [itemVisto, setItemVisto] = useState(itemAberto)
+  if (itemVisto !== itemAberto) {
+    setItemVisto(itemAberto)
+    setVista('inicio')
+    setBusca('')
   }
 
-  const achados = buscaNormalizada(itens.filter(passaNoFiltro), busca, (item) => [
-    item.titulo,
-    item.tela,
-    item.categoria,
-    item.cuidados,
-    ...item.passos,
-    ...item.tags,
-  ])
-  const buscando = busca.trim() !== ''
-  // O manual aberto pela busca do Início, ou em edição, fica na tela mesmo sem
-  // busca aqui. Senão, limpar a busca jogaria fora o que está sendo digitado.
-  const visiveis = achados.filter(
-    (item) =>
-      comManuais ||
-      buscando ||
-      !ehManualGrande(item) ||
-      item.id === itemAberto ||
-      item.id === editando,
-  )
-  const escondidos = achados.length - visiveis.length
-  const temManuais = itens.some(ehManualGrande)
+  // Digitar não espera a lista: ela se atualiza logo em seguida.
+  const termo = useDeferredValue(busca).trim()
+  const buscando = termo !== ''
+  const preparados = useMemo(() => prepararBusca(itens), [itens])
+  const doFiltro = soFiscais ? itens.filter((item) => item.fiscal) : itens
+  const achados = buscando
+    ? buscarPorImportancia(preparados, termo).filter((item) => !soFiscais || item.fiscal)
+    : []
+  const doGrupo = (grupo: Grupo) => doFiltro.filter((item) => grupoDoItem(item, grupos) === grupo)
+
+  const total = plural(itens.length, 'item', 'itens')
+  function situacao(): string {
+    if (banco.situacao === 'abrindo') return 'Abrindo a Cola...'
+    if (buscando) return `${plural(achados.length, 'item achado', 'itens achados')} em toda a Cola`
+    if (vista === 'inicio') return `${total} na Cola`
+    const quantos = vista === 'todos' ? doFiltro.length : doGrupo(vista).length
+    return quantos === itens.length ? total : `${quantos} de ${total}`
+  }
+
+  const categorias = [...new Set(itens.map(categoriaDe))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const emEdicao = itens.find((item) => item.id === editando)
+  const fecharFormulario = () => setEditando(null)
 
   return (
     <div className="pilha">
-      <ReferenciaRapida abrirEm={itemAberto} />
-
-      <section className="cartao" aria-label="Filtros da cola">
-        <CampoBusca rotulo="Buscar na cola" valor={busca} aoMudar={setBusca} />
-        {categorias.length > 1 && (
-          <Chips
-            rotulo="Categoria"
+      <section className="cartao" aria-label="Buscar e filtrar a cola">
+        <div className="busca-grande">
+          <CampoBusca
+            rotulo="Buscar em toda a Cola: título, tela, tags e passos"
+            valor={busca}
+            aoMudar={setBusca}
+          />
+        </div>
+        {itens.length > 0 && (
+          <Chips<Vista>
+            rotulo="O que mostrar"
             opcoes={[
-              { valor: TODAS, rotulo: 'Todas', quantos: itens.length },
-              ...maiores.map(emChip),
-              ...(outras.length > 0
-                ? [
-                    {
-                      valor: OUTRAS,
-                      rotulo: 'Outras',
-                      quantos: outras.reduce((soma, { quantos }) => soma + quantos, 0),
-                    },
-                  ]
-                : []),
+              { valor: 'inicio', rotulo: 'Favoritos e recentes' },
+              ...GRUPOS.map((grupo) => ({
+                valor: grupo,
+                rotulo: NOME_DO_GRUPO[grupo],
+                quantos: doGrupo(grupo).length,
+              })),
+              { valor: 'todos', rotulo: 'Ver todos', quantos: doFiltro.length },
             ]}
-            atual={nasOutras ? OUTRAS : filtro}
-            aoMudar={setCategoria}
+            atual={buscando ? null : vista}
+            aoMudar={(nova) => {
+              setVista(nova)
+              setBusca('')
+            }}
           />
         )}
-        {nasOutras && (
-          <div className="chips-grupo">
-            <span className="apagado">Outras categorias</span>
-            <Chips
-              rotulo="Outras categorias"
-              opcoes={outras.map(emChip)}
-              atual={filtro}
-              // Clicar de novo na escolhida volta para todas as outras.
-              aoMudar={(nome) => setCategoria(nome === filtro ? OUTRAS : nome)}
-            />
-          </div>
-        )}
         <div className="linha linha--espalhada">
-          <Marcar rotulo="Só fiscais" marcado={soFiscais} aoMudar={setSoFiscais} />
           <span className="apagado" role="status">
-            {plural(visiveis.length, 'item', 'itens')}
-            {escondidos > 0 && ` e ${plural(escondidos, 'manual escondido', 'manuais escondidos')}`}
+            {situacao()}
           </span>
-          {temManuais && (
+          <Marcar rotulo="Só fiscais" marcado={soFiscais} aoMudar={setSoFiscais} />
+          {itens.length > 0 && (
             <button
+              id="abrir-organizar"
               type="button"
               className="botao"
-              aria-pressed={comManuais}
-              onClick={() => setComManuais(!comManuais)}
+              aria-expanded={organizando}
+              onClick={() => {
+                setOrganizando(!organizando)
+                if (!organizando) devolverFoco(['organizar-grupos'])
+              }}
             >
-              Mostrar manuais
+              Organizar grupos
             </button>
           )}
           <button
@@ -133,99 +116,59 @@ export function AbaCola({ itemAberto }: { itemAberto: string | null }) {
             Novo item
           </button>
         </div>
-        {temManuais && !comManuais && (
-          <p className="apagado">
-            Os manuais grandes ficam fora da lista. Eles aparecem quando você busca ou clica em
-            Mostrar manuais.
-          </p>
-        )}
       </section>
 
+      {organizando && (
+        <OrganizarGrupos
+          itens={itens}
+          aoFechar={() => {
+            setOrganizando(false)
+            devolverFoco(['abrir-organizar'])
+          }}
+        />
+      )}
+
+      {/* O formulário fica sempre neste lugar. Assim, buscar ou trocar de grupo
+          no meio da edição não joga fora o que foi digitado. */}
       {editando === 'novo' && (
-        <FormularioCola categorias={categorias} aoFechar={() => setEditando(null)} />
+        <FormularioCola categorias={categorias} aoFechar={fecharFormulario} />
+      )}
+      {emEdicao && (
+        <FormularioCola
+          key={emEdicao.id}
+          item={emEdicao}
+          categorias={categorias}
+          aoFechar={fecharFormulario}
+        />
       )}
 
-      <h2 className="so-leitor">Itens da cola</h2>
       {itens.length === 0 && <TelaVazia />}
-      {itens.length > 0 && achados.length === 0 && <NadaEncontrado />}
-      {visiveis.length === 0 && escondidos > 0 && (
-        <p className="cartao vazio">Aqui só há manuais grandes. Clique em Mostrar manuais para ver.</p>
+      {itens.length > 0 && buscando && (
+        <section className="secao-cola" aria-labelledby="cola-achados">
+          <h2 id="cola-achados">Resultados</h2>
+          {achados.length === 0 && <NadaEncontrado />}
+          <ListaCola itens={achados} aoEditar={setEditando} comGrupo />
+        </section>
+      )}
+      {itens.length > 0 && !buscando && vista === 'inicio' && (
+        <InicioCola
+          key={itemAberto}
+          itens={doFiltro}
+          aberto={itens.find((item) => item.id === itemAberto)}
+          aoEditar={setEditando}
+        />
+      )}
+      {itens.length > 0 && !buscando && vista === 'todos' && (
+        <section className="secao-cola" aria-labelledby="cola-todos">
+          <h2 id="cola-todos">Todos os itens</h2>
+          <ListaCola itens={doFiltro} aoEditar={setEditando} comGrupo />
+        </section>
+      )}
+      {itens.length > 0 && !buscando && vista !== 'inicio' && vista !== 'todos' && (
+        <GrupoCola key={vista} grupo={vista} itens={doGrupo(vista)} aoEditar={setEditando} />
       )}
 
-      {visiveis.map((item) =>
-        editando === item.id ? (
-          <FormularioCola
-            key={item.id}
-            item={item}
-            categorias={categorias}
-            aoFechar={() => setEditando(null)}
-          />
-        ) : (
-          <CartaoCola
-            key={item.id}
-            item={item}
-            destacado={item.id === itemAberto}
-            aoEditar={() => setEditando(item.id)}
-          />
-        ),
-      )}
+      <ReferenciaRapida abrirEm={itemAberto} />
     </div>
-  )
-}
-
-type CartaoColaProps = { item: ItemCola; destacado: boolean; aoEditar: () => void }
-
-function CartaoCola({ item, destacado, aoEditar }: CartaoColaProps) {
-  const passosEmTexto = item.passos.map((passo, i) => `${i + 1}. ${passo}`).join('\n')
-
-  return (
-    <CartaoItem
-      id={item.id}
-      titulo={item.titulo}
-      destacado={destacado}
-      selos={
-        <>
-          {item.tela && <Selo tipo="destaque">{item.tela}</Selo>}
-          {item.fiscal && <Selo tipo="fiscal">FISCAL</Selo>}
-          {ehManualGrande(item) && <Selo>Manual grande</Selo>}
-          <SeloFotos donoId={item.id} />
-          {item.tags.map((tag) => (
-            <Selo key={tag}>{tag}</Selo>
-          ))}
-        </>
-      }
-    >
-      {item.fiscal && <AvisoFiscal />}
-      {item.passos.length > 0 && (
-        <div className="saida">
-          <div className="saida__topo">
-            <h4>Passos</h4>
-            <BotaoCopiar texto={passosEmTexto} oQue="passos" />
-          </div>
-          <ol className="lista">
-            {item.passos.map((passo, i) => (
-              <li key={i} className="texto">
-                {passo}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-      {item.cuidados && (
-        <div className="aviso">
-          <h4>Cuidados</h4>
-          <p className="texto">{item.cuidados}</p>
-        </div>
-      )}
-      <FotosDoItem donoTipo="cola" donoId={item.id} />
-      <p className="apagado">
-        Origem: {item.origem}. Categoria: {categoriaDe(item)}.
-      </p>
-      <AcoesItem
-        oQue={item.titulo}
-        aoEditar={aoEditar}
-        aoExcluir={() => excluirItem('cola', item.id)}
-      />
-    </CartaoItem>
   )
 }

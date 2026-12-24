@@ -1,6 +1,6 @@
 import type { AbaId } from '../abas.ts'
 
-export type NomeIcone = AbaId | 'menu' | 'fechar'
+export type NomeIcone = AbaId | 'menu' | 'fechar' | 'estrela'
 
 // Desenho de cada ícone (SVG de 24x24, só traços).
 const TRACOS: Record<NomeIcone, string> = {
@@ -16,6 +16,7 @@ const TRACOS: Record<NomeIcone, string> = {
   backup: 'M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 16v4h16v-4',
   menu: 'M4 7h16M4 12h16M4 17h16',
   fechar: 'M6 6l12 12M18 6 6 18',
+  estrela: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
 }
 
 export function Icone({ nome }: { nome: NomeIcone }) {

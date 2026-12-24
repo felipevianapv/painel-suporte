@@ -28,7 +28,7 @@ export function nomeDaCopia(data: Date, endereco: string): string {
 
 /** Monta o arquivo de backup, com as fotos em texto (base64) dentro. */
 export async function montarBackup(dados: Dados, data: Date, endereco: string): Promise<Blob> {
-  const { fotos, referencia, ...listas } = dados
+  const { fotos, referencia, preferencias, ...listas } = dados
   const fotosEmTexto = await Promise.all(
     fotos.map(async (foto) => ({ ...foto, imagem: await imagemParaTexto(foto.imagem) })),
   )
@@ -42,6 +42,7 @@ export async function montarBackup(dados: Dados, data: Date, endereco: string): 
       ...listas,
       fotos: fotosEmTexto,
       referencia: Object.fromEntries(referencia.map((registro) => [registro.id, registro])),
+      ...(preferencias && { preferencias }),
     },
   }
   return new Blob([JSON.stringify(arquivo)], { type: 'application/json' })

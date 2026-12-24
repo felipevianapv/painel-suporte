@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { explicarErro, guardarMeta, importar, lerTudo } from '../../db/db.ts'
 import { recarregar, useEstadoBanco } from '../../db/estado.ts'
+import { preferenciasFalharam, usePreferencias } from '../../db/preferencias.ts'
 import { descreverEndereco, enderecoAtual } from '../../lib/endereco.ts'
 import { dataHora, plural } from '../../lib/formato.ts'
 import { devolverFoco } from '../../lib/foco.ts'
@@ -33,6 +34,7 @@ type Fase =
 
 export function Importar() {
   const banco = useEstadoBanco()
+  const preferencias = usePreferencias()
   const [fase, setFase] = useState<Fase>({ nome: 'inicio' })
   const campoRef = useRef<HTMLInputElement>(null)
 
@@ -65,7 +67,10 @@ export function Importar() {
       await guardarMeta('ultimaImportacao', { arquivo, geradoEm: lido.geradoEm })
       await recarregar()
       const aviso = copia ? ` Antes, guardei uma cópia aqui e nos downloads: ${copia.nome}.` : ''
-      setFase({ nome: 'pronto', texto: contarResultado(resumos, modo) + aviso })
+      const falhou = preferenciasFalharam()
+        ? ' O navegador não deixou guardar os favoritos e os grupos.'
+        : ''
+      setFase({ nome: 'pronto', texto: contarResultado(resumos, modo) + aviso + falhou })
       void pedirProtecao()
     } catch (erro) {
       setFase({ nome: 'erro', texto: `Nada foi mudado. ${explicarErro(erro)}` })
@@ -81,7 +86,7 @@ export function Importar() {
   const { copiaAntes } = banco
   const mudou =
     (fase.nome === 'conferindo' || fase.nome === 'confirmando') &&
-    secoesDiferentes(fase.aqui, contarTela(banco)).length > 0
+    secoesDiferentes(fase.aqui, contarTela(banco, preferencias)).length > 0
   const parado = fase.nome === 'inicio' || fase.nome === 'pronto' || fase.nome === 'erro'
 
   return (

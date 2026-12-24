@@ -87,7 +87,8 @@ type ChipsProps<T extends string> = {
   /** Diz para que serve o grupo, para leitores de tela. */
   rotulo: string
   opcoes: readonly { valor: T; rotulo: string; quantos?: number }[]
-  atual: T
+  /** null = nenhum escolhido. */
+  atual: T | null
   aoMudar: (valor: T) => void
 }
 
